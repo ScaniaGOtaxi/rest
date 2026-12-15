@@ -1,0 +1,48 @@
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+import app from './worker.mjs'
+let db=new DatabaseSync(':memory:')
+db.exec(readFileSync('schema.sql','utf8'))
+const env={SETUP_HASH:createHash('sha256').update('test').digest('hex'),DB:{batch:arr=>arr.map(x=>x.run()),prepare:q=>{
+ const stmt=db.prepare(q)
+ function bind(...args){return {bind,first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)}),run:()=>stmt.run(...args)}}
+ return bind()
+}}}
+const origin='https://rest.qfsv.workers.dev',password='test-password'
+let cookie=''
+async function call(action,data={},status=200){
+ const r=await app.fetch(new Request(origin+'/api/'+action,{method:'POST',headers:{Origin:origin,Cookie:cookie,'X-QFSR':'1'},body:JSON.stringify(data)}),env)
+ assert.equal(r.status,status,action+' '+r.status)
+ if(r.headers.has('Set-Cookie'))cookie=r.headers.get('Set-Cookie').split(';')[0]
+ if(status===200)return r.json()
+}
+assert.ok((await call('status')).setup)
+await call('setup',{code:'test',name:'A',password})
+await call('setup',{code:'test',name:'B',password},409)
+const root=cookie
+for(let role of ['Admin','User'])await call('create',{actor:1,role,name:role,password})
+await call('save',{actor:1,title:'T',body:'test',day:'2026-01-01',sender:'A'})
+await call('login',{name:'User',password})
+assert.equal((await call('status')).cards.length,0)
+await call('role',{actor:3,id:2,role:'Superadmin'},403)
+await call('create',{actor:3,name:'B',password,role:'Superadmin'},403)
+await call('login',{name:'Admin',password})
+assert.equal((await call('status')).cards.length,1)
+let admin=cookie;cookie=root
+await call('role',{actor:1,id:2,role:'User'})
+cookie=admin
+assert.equal((await call('status')).me,undefined)
+console.log('OK')
+cookie=root
+const next='replacement-password'
+await call('password',{actor:2,current:password,next},403)
+await call('password',{actor:1,current:'incorrect',next},422)
+await call('password',{actor:1,current:password,next})
+cookie=root
+assert.equal((await call('status')).me,undefined)
+await call('login',{name:'A',password},401)
+await call('login',{name:'A',password:next})
+assert.equal((await call('status')).me.role,'Superadmin')
+console.log('Password OK')

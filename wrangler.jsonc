@@ -1,0 +1,1 @@
+{"name":"rest","main":"worker.mjs","compatibility_date":"2026-06-01","workers_dev":true,"preview_urls":false,"d1_databases":[{"binding":"DB","database_name":"qfsr-rest","database_id":"be943fcf-b651-4f84-80a9-7dcef63bcfa2","jurisdiction":"eu"}]}
