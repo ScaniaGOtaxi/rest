@@ -39,7 +39,8 @@ function validate(c){
   const questions=activeSections(g).flatMap(s=>s.questions)
   check(questions.length>0&&questions.length<=200&&JSON.stringify(questions)===JSON.stringify(g.questions))
  }
- for(const v of c.vehicles)check((v.model===undefined||typeof v.model==="string"&&v.model.length<=100)&&c.groups.some(g=>g.id===v.group))
+ if(c.hiddenDrivers!==undefined)check(unique(c.hiddenDrivers)&&c.hiddenDrivers.every(n=>c.drivers.includes(n)))
+ for(const v of c.vehicles)check([undefined,'active','hidden','handed-over'].includes(v.status)&&[undefined,'group','none'].includes(v.unit)&&(v.picture===undefined||typeof v.picture==='string'&&/^[a-z0-9]{0,40}$/.test(v.picture))&&(v.model===undefined||typeof v.model==="string"&&v.model.length<=100)&&c.groups.some(g=>g.id===v.group))
  if(c.layout!==undefined){
   const exact=(list,base)=>unique(list)&&list.length===base.length&&base.every(x=>list.includes(x))
   check(c.layout&&exact(Object.keys(c.layout),['desktop','mobile']))
@@ -85,10 +86,10 @@ function makeCard(d,config,version,author){
   const failed=d.answers.includes('Fel')
   check(!failed||d.note.trim())
   const vehicle=config.vehicles.find(v=>v.name.toLowerCase()===d.machine.trim().toLowerCase())
-  check(!vehicle||vehicle.group===group.id)
+  check(!vehicle||vehicle.group===group.id&&(!vehicle.status||vehicle.status==='active'))
   const hours=d.hours??null
-  if(hasHours(group)&&config.schedule?.some(x=>x.date.slice(0,7)===d.day.slice(0,7)&&x.date<=d.day))check(hours!==null)
-  check(hours===null||(hasHours(group)&&validHours(hours)&&validDay(d.day)))
+  if(vehicle?.unit!=='none'&&hasHours(group)&&config.schedule?.some(x=>x.date.slice(0,7)===d.day.slice(0,7)&&x.date<=d.day))check(hours!==null)
+  check(hours===null||(vehicle?.unit!=='none'&&hasHours(group)&&validHours(hours)&&validDay(d.day)))
   d.title=[d.day,group.name,d.machine,failed?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
   check(JSON.stringify(d.questionOrder)===JSON.stringify(group.questions),412)
   d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...lines,'','Kommentar: '+d.note].join('\n')
@@ -237,7 +238,7 @@ async function handle(r,env){
   const v=config.vehicles.find(v=>v.id===d.id)
   check(v&&version===d.version,412)
   const g=config.groups.find(g=>g.id===v.group)
-  check(g&&hasHours(g)&&validHours(d.hours)&&validDay(d.day)&&typeof d.note==='string'&&d.note.length<=1500)
+  check((!v.status||v.status==='active')&&v.unit!=='none'&&g&&hasHours(g)&&validHours(d.hours)&&validDay(d.day)&&typeof d.note==='string'&&d.note.length<=1500)
   const title=[d.day,g.name,v.name,'Mätarrapport'].join(' · ')
   const card={meterOnly:true,vehicleId:v.id,machine:v.name,group:g.name,day:d.day,hours:d.hours,sender:me.name,title,note:d.note,body:[title,'Maskintimmar: '+d.hours+' h',d.note,'Sparad av: '+me.name].join('\n')}
   await sql('INSERT INTO reports(uid,card) VALUES(?,?)',me.id,JSON.stringify(card)).run()
@@ -258,6 +259,11 @@ async function handle(r,env){
  const rows=await (own?sql('SELECT id,card FROM reports WHERE uid=? ORDER BY id DESC',me.id):sql('SELECT id,card FROM reports ORDER BY id DESC')).all()
  const actions=(await sql('SELECT a.* FROM actions a JOIN reports r ON a.report=r.id WHERE r.uid=? OR ? ORDER BY a.id DESC',me.id,own?0:1).all()).results
  const photos=(await sql('SELECT id FROM photos').all()).results.map(r=>r.id)
+ if(!privileged){
+  config.drivers=config.drivers.filter(n=>!config.hiddenDrivers?.includes(n))
+  delete config.hiddenDrivers
+  config.vehicles=config.vehicles.filter(v=>!v.status||v.status==='active')
+ }
  return json({me,users,config,version,actions,photos,cards:rows.results.map(row=>({...JSON.parse(row.card),id:row.id}))})
 }
 export default {async fetch(r,env){

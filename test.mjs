@@ -150,3 +150,17 @@ submission.questionOrder=truck.questions
 await call('guestSend',{...submission,answers:[...Array(5).fill('OK'),'Fel',null,null,null],note:'Test'},400)
 await call('guestSend',{...submission,answers:['OK','OK','OK','OK','Fel',null,null,null,null],note:'Test'})
 console.log('Sections OK')
+await call('login',{name:'A',password:next})
+const beforeFleet=await call('status')
+const fleetConfig=structuredClone(beforeFleet.config)
+fleetConfig.drivers=['Test A','Test B']
+fleetConfig.hiddenDrivers=['Test B']
+fleetConfig.vehicles.push({id:'extra',name:'TR-789',group:'0',unit:'none',status:'hidden',picture:'linde'})
+await call('config',{actor:1,config:fleetConfig,version:beforeFleet.version})
+const afterFleet=await call('status')
+assert.deepEqual(afterFleet.config.hiddenDrivers,['Test B'])
+assert.deepEqual(afterFleet.cards,beforeFleet.cards)
+await call('reading',{actor:1,id:'extra',version:afterFleet.version,day:'2025-01-31',hours:42,note:''},400)
+await call('config',{actor:1,config:{...fleetConfig,hiddenDrivers:['Unknown']},version:afterFleet.version},400)
+await call('config',{actor:1,config:{...fleetConfig,vehicles:[{...fleetConfig.vehicles.at(-1),status:'unknown'}]},version:afterFleet.version},400)
+console.log('Fleet and drivers OK')
