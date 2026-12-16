@@ -212,3 +212,10 @@ await call('save',{...checkedCar,actor:1,sender:'A',answers:['OK','OK',null,null
 const normal=(await call('status')).cards[0]
 assert.equal(normal.failed,false)
 assert.equal(normal.note,'')
+const info=await app.fetch(new Request(origin+'/info.html'),env)
+assert.equal(info.status,200)
+assert.match(await info.text(),/href="\/app-qr.png" download="QFSR-QR.png"/)
+const qrFile=await app.fetch(new Request(origin+'/app-qr.png'),env)
+assert.equal(qrFile.headers.get('Content-Type'),'image/png')
+assert.deepEqual(Buffer.from(await qrFile.arrayBuffer()),readFileSync('QFSR-QR.png'))
+console.log('Info and QR OK')

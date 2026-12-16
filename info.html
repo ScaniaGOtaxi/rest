@@ -1,0 +1,36 @@
+<article id="guide" hidden>
+ <div class="line"><strong>QFSR · RESTPRODUKTER</strong><button id="infoBack">← Tillbaka</button></div>
+ <h1>Info &amp; användarguide</h1>
+ <section class="share">
+  <div><h2>Dela och installera appen</h2>
+   <p>Skanna QR-koden med mobilens kamera för att öppna QFSR.</p>
+   <p><a href="https://rest.qfsv.workers.dev/">rest.qfsv.workers.dev</a></p>
+   <details id="installHelp"><summary>Visa installationshjälp</summary>
+    <p><b>iPhone och iPad</b> – Öppna länken i Safari. Tryck på Dela och välj Lägg till på hemskärmen.</p>
+    <p><b>Android</b> – Öppna länken i Chrome. Tryck på ⋮ och välj Lägg till på startskärmen eller Installera appen.</p>
+    <p><b>Dator</b> – Öppna länken i Edge eller Chrome och välj installation i adressfältet eller webbläsarens meny om alternativet visas.</p>
+    <button id="guideInstall" class="primary" hidden>Installera QFSR</button>
+   </details>
+  </div>
+  <div class="qr"><img width="220" height="220" src="/app-qr.png" alt="QR-kod till QFSR Restprodukter"><a href="/app-qr.png" download="QFSR-QR.png">Ladda ned QR-kod</a></div>
+ </section>
+ <div class="guideTools">
+  <label>Sök i guiden<input id="guideSearch" type="search" placeholder="Sök på till exempel mätarställning"></label>
+  <button id="expandGuide">Öppna alla avsnitt</button><button id="collapseGuide">Fäll ihop alla</button>
+  <button id="printGuide">Skriv ut / PDF</button><button id="saveGuide">Ladda ned beskrivning</button>
+ </div>
+ <p id="guideResult" role="status"></p>
+ <div class="guideGrid">
+  <details id="guideIndex" open><summary>Innehåll</summary></details>
+  <div id="chapters">
+   <details open><summary>Gör en kontroll utan inloggning</summary><p>Välj Gör kontroll utan inloggning. Välj fordonsgrupp, skriv maskin-ID och ditt namn och kontrollera datumet. Du kan skicka en kontroll åt gången. Gästläget sparar inget utkast.</p></details>
+   <details open><summary>Fyll i och skicka kontrollkortet</summary><p>Följ arbetsplatsens kontrollrutiner. Besvara alla obligatoriska frågor och beskriv eventuella fel. Välj Granska kontrollen. Använd Ändra för att rätta något och skicka sedan kortet. Kontrollera att du får en bekräftelse.</p></details>
+   <details><summary>Truckar, telfrar och fordon</summary><p>Välj den grupp maskinen tillhör. Frågorna anpassas efter gruppen. Under Fordon visas bland annat alkolås och fordonsstatus. Väljer du Fel visas frågor om belysning. Markera service om du vill rapportera utfört arbete.</p></details>
+   <details><summary>Fel och åtgärder</summary><p>Använd inte maskinen vid en säkerhetsbrist. Kontakta ansvarig enligt era rutiner. Appen skickar ingen automatisk avisering. Under Fel &amp; åtgärder kan en administratör skriva en kommentar och ändra status till Pågår eller Åtgärdat.</p></details>
+   <details><summary>Kilometer och maskintimmar</summary><p>Ange aktuell mätarställning i enheten som visas. En administratör väljer kilometer, maskintimmar eller ingen mätare per fordon. En separat avläsning i Mätarrapportering räknas inte som daglig kontroll.</p></details>
+   <details><summary>Hitta och exportera rapporter</summary><p>Logga in och öppna Kontrollkort. Filtrera på datum, fordon, förare och status. Välj ett fordon under Kontroller per dag för att läsa rapporten. Välj exportformat och Exportera urval för att spara resultatet.</p></details>
+   <details><summary>Förare och behörigheter</summary><p>Under Förare kan administratörer lägga till, söka, redigera och dölja förarnamn. Ett förarnamn ger ingen inloggning. Superadmin hanterar konton, roller, logotyp och menyordning.</p></details>
+   <details><summary>Fordon, bilder och kontrollfrågor</summary><p>Under Fordon &amp; bilder anger administratören maskinnummer, grupp, mätarenhet, bild och status. Under Fordonsgrupper aktiveras sektioner. Under Kontrollfrågor kan du visa, dölja och flytta frågor i gruppen. Spara ändringarna.</p></details>
+  </div>
+ </div>
+</article>
