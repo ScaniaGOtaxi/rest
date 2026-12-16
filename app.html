@@ -322,7 +322,7 @@ body.showGuide main,body.showGuide #toggle,body.showGuide #account{display:none!
 <button id="cancelChange" type="button">Avbryt</button><button id="savePassword" class="primary">Spara lösenord</button>
 </form></dialog><form hidden id="card"><small id="state"></small><h1>Kontrollkort</h1>
 <section id="picker">
-<div class="pickerStart"><label>1. Kontrolldatum<input required type="date" id="day"></label>
+<div class="pickerStart"><label>1. Kontrolldatum<input required type="date" autocomplete="off" id="day"></label>
 <div><strong>2. Välj fordonsgrupp</strong><div id="groupTiles"></div></div></div>
 <div id="objectArea" hidden>
 <div id="objectList" tabindex="-1"><strong>3. Välj objekt</strong><div id="objectTiles"></div>
@@ -380,7 +380,7 @@ function init(){
 
  $('sender').replaceChildren(...users.map(u=>new Option(u.name,u.name)))
  draft.sender=ticket?'Gäst (ej inloggad)':users.some(u=>u.name===draft.sender)?draft.sender:me.name
-fields.forEach(k=>$(k).value=draft[k]||(k==='day'?today():''));$('day').max=today();$('state').textContent=draft.a?'Lokalt utkast återställt':'Rapporter sparas på servern';if(!chosen&&!manual){resetAnswers();$('machine').value=''}selectGroup()}
+fields.forEach(k=>$(k).value=draft[k]||'');$('day').max=today();$('state').textContent=draft.a?'Lokalt utkast återställt':'Rapporter sparas på servern';if(!chosen&&!manual){resetAnswers();$('machine').value=''}selectGroup()}
 function saveDraft(){if(ticket)return;$('notice').textContent='';$('state').textContent=write('draft',{objectId:chosen,group:selectedGroup?cfg.groups[type].id:null,snapshot:lists[type],a,details,repeats,meterOn,...Object.fromEntries(fields.map(k=>[k,$(k).value]))})?'Utkast sparat på enheten':'Utkast ej sparat'}
 $('card').oninput=saveDraft
 function formBlocks(){
