@@ -1,3 +1,4 @@
+import {icons,serviceWorker} from './pwa.mjs'
 import html,{qr} from './page.mjs'
 const defaults={"groups": [{"id": "0", "name": "Truck", "questions": ["Däck och hjul", "Gafflar och låsningar", "Lyftstativ och kedjor", "Hydraulik och läckage", "Styrning", "Färd- och parkeringsbroms", "Signalhorn och belysning", "Förarskydd och bälte"]}, {"id": "1", "name": "Telflar", "questions": ["Krok och säkerhetsspärr", "Linor eller kedjor", "Manöverdon och märkning", "Nödstopp", "Lyftbroms", "Gränslägen", "Åkrörelser och bromsar", "Lyftområde och fria vägar"]}], "vehicles": [], "drivers": [], "order": ["cards", "faults", "fleet", "groups", "questions", "sheet", "drivers", "admins", "order", "settings"]}
 const sections={'Rapporter':['sheet'],'Uppföljning':['cards','faults'],'Fordonsinställningar':['fleet','groups','questions'],'Administration':['drivers','admins']}
@@ -138,7 +139,9 @@ function makeCard(d,config,version,author){
 }
 async function handle(r,env){
  const url=new URL(r.url),path=url.pathname
- if(path==='/manifest.webmanifest')return Response.json({name:'QFSR Restprodukter',short_name:'QFSR',start_url:'/',display:'standalone',theme_color:'#242c37',background_color:'#ff8c32',icons:[{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]},{headers:{'Content-Type':'application/manifest+json'}})
+ if(path==='/sw.js')return new Response(serviceWorker,{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'no-cache'}})
+ if(Object.hasOwn(icons,path))return new Response(Uint8Array.from(atob(icons[path]),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/png'}})
+ if(path==='/manifest.webmanifest')return Response.json({name:'QFSR Restprodukter',short_name:'QFSR',start_url:'/',display:'standalone',theme_color:'#242c37',background_color:'#ff8c32',id:'/',scope:'/',lang:'sv',icons:[192,512].map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))},{headers:{'Content-Type':'application/manifest+json'}})
  if(path==='/icon.svg'){
   const brand=await env.DB.prepare('SELECT logo FROM branding WHERE id=1').first()
   const img=brand?.logo||html.match(/data:image\/webp;base64,[A-Za-z0-9+/=]+/)[0]
@@ -148,7 +151,7 @@ async function handle(r,env){
  if(['/', '/info.html', '/kontroll.html','/index.html'].includes(path)){
   const brand=await env.DB.prepare('SELECT logo FROM branding WHERE id=1').first()
   const content=brand?html.replace(/data:image\/webp;base64,[A-Za-z0-9+/=]+/,()=>brand.logo):html
-  return new Response(content,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}})
+  return new Response(content,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}})
  }
  check(path.startsWith('/api/'),404)
  check(r.method==='POST'&&r.headers.get('X-QFSR')==='1'&&r.headers.get('Origin')===url.origin,403)
