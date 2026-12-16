@@ -233,6 +233,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  header #account button:hover{border-color:var(--orange)}
 }
 ::selection{background:var(--orange);color:var(--coal)}
+
+.roadBlock{border-top:1px solid #d1d7e0;padding:12px 0}
+.roadBlock fieldset{margin:12px 0;border:1px solid #c7d3d9;border-radius:10px;padding:12px;min-width:0}
+.roadChoices,.roadChoices label,.roadToggle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.roadChoices label,.roadToggle{margin:0;min-height:44px;cursor:pointer}
+.roadChoices label{background:#edeff3;padding:6px 12px;border-radius:8px}
+.roadChoices label:has(:checked){box-shadow:inset 0 -3px #ff8c32}
+.roadChoices input,.roadToggle input{width:20px;height:20px;margin:0}
 </style><body>
 <div id="startup-intro" hidden>
  <div class="startup-name"><strong>QFSR</strong>RESTPRODUKTER</div>
@@ -271,10 +279,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <section><label>Fordonsgrupp<select id="group"></select></label>
 <label>Fordon<select id="vehicle"></select></label><div id="vehiclePhoto"></div>
 <div class="grid fields"><label>Maskin-ID<input required maxlength="100" id="machine" placeholder="Ange maskinnummer"></label><label>Förare<input required maxlength="100" list="people" id="person" placeholder="Välj eller skriv namn"><datalist id="people"></datalist></label></div>
-<label>Rapportör<select id="sender"></select></label><label>Kontrolldatum<input required type="date" id="day"></label><label hidden id="manualLabel">Mätarenhet<select id="manualUnit"><option value="km">Kilometer (km)</option><option value="h">Maskintimmar (h)</option><option value="none">Ingen mätare</option></select></label><label id="hourLabel">Maskintimmar (valfritt)<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i km eller timmar"></label></section>
+<label>Rapportör<select id="sender"></select></label><label>Kontrolldatum<input required type="date" id="day"></label><label hidden id="manualLabel">Mätarenhet<select id="manualUnit"><option value="km">Kilometer (km)</option><option value="h">Maskintimmar (h)</option><option value="none">Ingen mätare</option></select></label><span id="meterHome"></span><label id="hourLabel">Maskintimmar (valfritt)<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i km eller timmar"></label></section>
 <section><div class="line"><strong>Kontrollpunkter</strong><b id="count"></b></div><progress id="bar"></progress>
 <p>Följ maskinens manual och arbetsplatsens kontrollrutiner.</p>
-<div id="items"></div><aside hidden id="warning">Använd inte maskinen vid säkerhetsbrist. Rapportera till ansvarig enligt era rutiner. Appen skickar ingen avisering.</aside>
+<div id="items"></div><div hidden id="roadMeter"><h2>Mätarställning</h2><p>Rapportera mätarställningen när det är aktuellt.</p><label class="roadToggle"><input id="meterOn" type="checkbox">Rapportera mätarställning</label></div><aside hidden id="warning">Använd inte maskinen vid säkerhetsbrist. Rapportera till ansvarig enligt era rutiner. Appen skickar ingen avisering.</aside>
 <label>Kommentar<textarea maxlength="3000" id="note" rows="2" placeholder="Beskriv eventuella avvikelser"></textarea></label></section>
 <button class="primary">Granska kontrollen →</button></form>
 <div id="view" hidden></div><p><small>Rapporter sparas på servern. Utkast sparas i den här fliken.</small></p></main>
@@ -307,15 +315,16 @@ function today(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/
 function reporter(c){return c.sender||'Ej registrerad'}
 function names(){return [...new Set(cards.map(c=>c.sender).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sv'))}
 function init(){
+ details=draft.details||{};repeats=draft.repeats||{};meterOn=!!draft.meterOn
  type=cfg.groups.findIndex(g=>g.id===draft.group)
- if(type<0||JSON.stringify(lists[type])!==draft.snapshot){type=Math.max(type,0);a=[]}
+ if(type<0||JSON.stringify(lists[type])!==draft.snapshot){type=Math.max(type,0);a=[];details={};repeats={};meterOn=false}
  $('group').replaceChildren(...cfg.groups.map((g,i)=>new Option(g.name,i)))
  $('people').replaceChildren(...driverNames().filter(n=>!cfg.hiddenDrivers?.includes(n)).map(n=>new Option(n,n)),...(!me?[]:[new Option('Övrigt','Övrigt')]))
 
  $('sender').replaceChildren(...users.map(u=>new Option(u.name,u.name)))
  draft.sender=ticket?'Gäst (ej inloggad)':users.some(u=>u.name===draft.sender)?draft.sender:me.name
 fields.forEach(k=>$(k).value=draft[k]||(k==='day'?today():''));$('day').max=today();$('state').textContent=draft.a?'Lokalt utkast återställt':'Rapporter sparas på servern';selectGroup();draw()}
-function saveDraft(){if(ticket)return;$('notice').textContent='';$('state').textContent=write('draft',{group:cfg.groups[type].id,snapshot:lists[type],a,...Object.fromEntries(fields.map(k=>[k,$(k).value]))})?'Utkast sparat på enheten':'Utkast ej sparat'}
+function saveDraft(){if(ticket)return;$('notice').textContent='';$('state').textContent=write('draft',{group:cfg.groups[type].id,snapshot:lists[type],a,details,repeats,meterOn,...Object.fromEntries(fields.map(k=>[k,$(k).value]))})?'Utkast sparat på enheten':'Utkast ej sparat'}
 $('card').oninput=saveDraft
 function formBlocks(){
  let i=0
@@ -326,9 +335,85 @@ function formBlocks(){
   return {...block,questions,first}
  })
 }
+let details={},repeats={},meterOn=false
+function roadForm(){return !!cfg.groups[type]?.roadForm}
+function hasFault(){return a.includes('Fel')||roadForm()&&formBlocks().some(b=>b.type==='alcohol'&&['Service','Annat'].includes(a[b.first]))}
+function drawRoad(target){
+ const blocks=formBlocks()
+ let done=0,total=0
+ function changed(i,value){
+  a[i]=value
+  draw();saveDraft()
+  target.querySelector('[data-index="'+i+'"] input:checked')?.focus({preventScroll:true})
+ }
+ function comment(parent,i,label,required){
+  const question=cfg.groups[type].questions[i]
+  const existing=required&&!ticket?cards.filter(c=>c.failed&&statusOf(c)!=='Åtgärdat'&&norm(c.machine)===norm($('machine').value)&&c.group===cfg.groups[type].name&&c.faultKeys?.includes(question)):[]
+  if(existing.length){
+   const select=pick(parent,'Det finns redan ett rapporterat fel – välj hur du vill gå vidare',[['','Välj befintligt eller nytt fel'],['new','Rapportera ett annat, nytt fel'],...existing.map(c=>[String(c.id),'Samma fel kvarstår · '+c.day+' · '+question])],repeats[i]||'')
+   select.required=true
+   select.onchange=()=>{repeats[i]=select.value;draw();saveDraft()}
+   if(select.value&&select.value!=='new'){required=false;label='Observation idag (valfritt)'}
+  }else delete repeats[i]
+  const input=field(parent,label+(required?' *':''),details[i]||'','textarea')
+  input.maxLength=1000;input.required=required;input.rows=2
+  input.oninput=()=>{details[i]=input.value;input.setCustomValidity(required&&!input.value.trim()?'Skriv en kommentar.':'')}
+ }
+ function choices(box,q,values){
+  const i=q.index,set=add('fieldset','',box);set.dataset.index=i
+  add('legend',q.text+(q.optional?'':' *'),set)
+  const options=add('div','',set);options.className='roadChoices'
+  for(const [key,text] of values){
+   const label=add('label','',options),input=add('input','',label)
+   input.type='radio';input.name='status'+i;input.value=key;input.required=!q.optional;input.checked=a[i]===key
+   label.append(text);input.onchange=()=>changed(i,key)
+  }
+  if(!q.optional){total++;if(a[i])done++}
+  if(q.optional&&a[i]){const clear=add('button','Avmarkera',options,()=>changed(i,null));clear.type='button'}
+  return set
+ }
+ for(const b of blocks){
+  const box=add('div','',target);box.className='roadBlock'
+  add('h2',b.title,box)
+  const i=b.first
+  if(b.type==='alcohol'){
+   choices(box,b.questions[0],['OK','Service','Ej monterad','Annat'].map(x=>[x,x]))
+   comment(box,i,'Kommentar alkolås',['Service','Annat'].includes(a[i]))
+  }else if(b.type==='service'){
+   const label=add('label','',box),toggle=add('input','',label)
+   label.className='roadToggle';toggle.type='checkbox';toggle.checked=!!a[i]&&a[i]!=='Nej'
+   label.append(b.questions[0].text)
+   if(!toggle.checked)a[i]='Nej'
+   toggle.onchange=()=>{a[i]=toggle.checked?'pending':'Nej';draw();saveDraft()}
+   if(toggle.checked){
+    const select=pick(box,'Typ av arbete *',[['','Välj typ av arbete'],...['Service','Inspektion','Reparation'].map(x=>[x,x])],a[i]==='pending'?'':a[i])
+    select.required=true;select.onchange=()=>{a[i]=select.value||'pending';saveDraft()}
+    comment(box,i,'Information om arbetet',true)
+   }
+  }else{
+   for(const q of b.questions){
+    if(q.optional&&a[i]!=='Fel'){a[q.index]=null;continue}
+    if(q.optional&&q.index===i+1)add('p','Belysningspunkter är valfria. Beskriv felet i kommentaren.',box)
+    const set=choices(box,q,q.summary?[['OK','OK'],['Fel','Fel']]:[['OK','Utan anmärkning'],['Fel','Avvikelse']])
+    if(!q.summary&&a[q.index]==='Fel')comment(set,q.index,'Beskriv avvikelsen',true)
+   }
+   if(b.type==='vehicleStatus'&&a[i]==='Fel')comment(box,i,'Övrig information om fordonsstatus',!b.questions.slice(1).some(q=>a[q.index]==='Fel'))
+  }
+ }
+ $('bar').max=total||1;$('bar').value=done;$('count').textContent=done+' av '+total
+ $('warning').hidden=!hasFault();$('note').required=false
+}
+
+function reportDetails(){
+ const result={...details}
+ for(const [i,id] of Object.entries(repeats))if(id&&id!=='new')result[i]='Samma fel kvarstår · Kontrollkort '+id+' '+(details[i]||'')
+ return result
+}
 function draw(){
+ $('note').parentNode.firstChild.nodeValue=roadForm()?'Övrig kommentar':'Kommentar'
  const target=$('items')
  target.replaceChildren()
+ if(roadForm())return drawRoad(target)
  let required=0,done=0
  for(const block of formBlocks()){
   add('h2',block.title,target)
@@ -549,23 +634,23 @@ function showHistory(){
 
 $('card').onsubmit=e=>{e.preventDefault()
 for(let k of fields){if($(k).required&&!$(k).value.trim()){$(k).focus();return}}
-const missing=formBlocks().flatMap(b=>b.questions).find(q=>!q.optional&&!a[q.index]);if(missing){$('items').querySelector('[data-index="'+missing.index+'"] button').focus();alert('Besvara alla kontrollpunkter.');return}
-let title=[$('day').value,types[type],$('machine').value,a.includes('Fel')?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
+const missing=formBlocks().flatMap(b=>b.questions).find(q=>!q.optional&&!a[q.index]);if(missing){$('items').querySelector('[data-index="'+missing.index+'"] button, [data-index="'+missing.index+'"] input').focus();alert('Besvara alla kontrollpunkter.');return}
+let title=[$('day').value,types[type],$('machine').value,hasFault()?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
 const day=$('day').value,sender=$('sender').value.trim()||$('person').value.trim()
 let at=0
-const lines=visibleBlocks(cfg.groups[type]).flatMap(b=>[b.title,...b.questions.flatMap(q=>{const answer=a[at++];return answer?[answer+' – '+q]:[]})])
+const lines=visibleBlocks(cfg.groups[type]).flatMap(b=>[b.title,...b.questions.flatMap(q=>{const i=at++,answer=a[i];const extra=roadForm()&&(answer==='Fel'||b.type==='alcohol'||b.type==='service'&&answer!=='Nej')?reportDetails()[i]:'';return answer?[answer+' – '+q+(extra?' · '+extra:'')]:[]})])
 let body=[title,'Rapportör: '+sender,'Operatör: '+$('person').value,'',...lines,'','Kommentar: '+($('note').value||'–')].join('\n')
 const hours=$('hours').value===''?null:Number($('hours').value)
 if(hours!==null)body+='\n'+meterName(cardUnit())+': '+hours
-page('review');add('h1','Granska kontrollen');add('pre',body,add('section',''));if(a.includes('Fel'))add('aside',$('warning').textContent)
+page('review');add('h1','Granska kontrollen');add('pre',body,add('section',''));if(hasFault())add('aside',$('warning').textContent)
 add('button','Ändra',$('view'),()=>page())
 add('button',ticket?'Skicka kontroll':'Spara kontroll',$('view'),async e=>{
  const btn=e.currentTarget;btn.disabled=true
  try{
-  const payload={meterUnit:cardUnit(),questionOrder:lists[type],hours,day,sender,version,group:cfg.groups[type].id,answers:a,driver:$('person').value.trim(),machine:$('machine').value.trim(),note:$('note').value}
+  const payload={details:roadForm()?reportDetails():{},meterUnit:cardUnit(),questionOrder:lists[type],hours,day,sender,version,group:cfg.groups[type].id,answers:a,driver:$('person').value.trim(),machine:$('machine').value.trim(),note:$('note').value}
   if(ticket){
    await api('guestSend',{...payload,ticket})
-   const fault=a.includes('Fel')
+   const fault=hasFault()
    $('card').reset();a=[];ticket=null
    page('sent');$('cancelGuest').hidden=true
    const box=add('section','')
@@ -880,11 +965,21 @@ function syncHours(){
  if($('hourLabel').hidden)$('hours').value=''
  const day=$('day').value
  const required=!$('hourLabel').hidden&&cfg.schedule?.some(x=>x.date.slice(0,7)===day.slice(0,7)&&x.date<=day)
- $('hours').required=!!required&&!!$('vehicle').value
+ const road=roadForm()
+ $('roadMeter').hidden=!road||cardUnit()==='none'
+ if(road){
+  $('roadMeter').append($('hourLabel'))
+  $('meterOn').checked=!!required||meterOn
+  $('meterOn').disabled=!!required
+  $('hourLabel').hidden=$('roadMeter').hidden||!$('meterOn').checked
+  if($('hourLabel').hidden)$('hours').value=''
+ }else $('meterHome').after($('hourLabel'))
+ $('hours').required=road?!$('hourLabel').hidden:!!required&&!!$('vehicle').value
  const label=meterName(cardUnit())
  $('hours').placeholder=label
  $('hourLabel').firstChild.nodeValue=label+(required?' – obligatoriskt vid månadsskifte för fordon med mätare':' – valfritt')
 }
+$('meterOn').onchange=()=>{meterOn=$('meterOn').checked;syncHours();saveDraft()}
 $('day').oninput=syncHours
 function selectGroup(){
  $('manualLabel').hidden=!(ticket&&cfg.groups[type].mixedUnits)
@@ -898,12 +993,12 @@ function selectGroup(){
  photo($('vehiclePhoto'),$('vehicle').value)
 }
 $('group').onchange=()=>{
- if((a.some(Boolean)||$('note').value||$('hours').value)&&!confirm('Byta grupp och rensa svar och kommentar?')){$('group').value=type;return}
- $('hours').value='';type=Number($('group').value);a=[];$('machine').value=$('note').value='';selectGroup();draw();saveDraft()
+ if((a.some(x=>x&&x!=='Nej')||$('note').value||$('hours').value)&&!confirm('Byta grupp och rensa svar och kommentar?')){$('group').value=type;return}
+ $('hours').value='';type=Number($('group').value);a=[];details={};repeats={};meterOn=false;$('machine').value=$('note').value='';selectGroup();draw();saveDraft()
 }
 $('vehicle').onchange=()=>{
- if((a.some(Boolean)||$('note').value||$('hours').value)&&!confirm('Byta fordon och rensa svar och kommentar?')){selectGroup();return}
- a=[];$('hours').value='';$('note').value='';$('machine').value=cfg.vehicles.find(v=>v.id===$('vehicle').value)?.name||''
+ if((a.some(x=>x&&x!=='Nej')||$('note').value||$('hours').value)&&!confirm('Byta fordon och rensa svar och kommentar?')){selectGroup();return}
+ a=[];details={};repeats={};meterOn=false;$('hours').value='';$('note').value='';$('machine').value=cfg.vehicles.find(v=>v.id===$('vehicle').value)?.name||''
  selectGroup();draw();saveDraft()
 }
 async function photo(parent,id){
@@ -918,7 +1013,7 @@ function groups(){
  const from=pick(box,'Kopiera kontrollfrågor från',groupChoices())
  primary(box,'Skapa grupp',()=>{
   const next=structuredClone(cfg)
-  next.groups.push({sections:structuredClone(cfg.groups.find(g=>g.id===from.value).sections),hours:counter.value!=='no',meterUnit:counter.value==='km'?'km':'h',name:name.value.trim(),id:crypto.randomUUID(),questions:cfg.groups.find(g=>g.id===from.value).questions})
+  next.groups.push({roadForm:!!cfg.groups.find(g=>g.id===from.value).roadForm,sections:structuredClone(cfg.groups.find(g=>g.id===from.value).sections),hours:counter.value!=='no',meterUnit:counter.value==='km'?'km':'h',name:name.value.trim(),id:crypto.randomUUID(),questions:cfg.groups.find(g=>g.id===from.value).questions})
   return commit(next,groups)
  })
  cfg.groups.forEach((g,i)=>{
@@ -990,7 +1085,7 @@ bindQuestionEditor()
 function visibleBlocks(g){
  if(g.blocks)return g.blocks
  if(!g.sections)return [{title:'Daglig tillsyn',questions:g.questions}]
- return g.sections.filter(s=>s.enabled&&s.visible&&s.type!=='meter').map(s=>({title:s.title,type:s.type,questions:[...(s.type==='vehicleStatus'?['Fordonets status']:[]),...s.questions.filter(q=>q.visible).map(q=>q.text)]})).filter(s=>s.questions.length)
+ return g.sections.filter(s=>s.enabled&&s.visible&&s.type!=='meter').map(s=>({title:s.title,type:s.type,questions:[...(s.type==='vehicleStatus'?['Fordonets status']:g.roadForm&&s.type==='alcohol'?['Status']:g.roadForm&&s.type==='service'?['Rapportera service, reparation eller inspektion']:[]),...s.questions.filter(q=>q.visible).map(q=>q.text)]})).filter(s=>s.questions.length)
 }
 function driverNames(){
  return cfg.drivers.filter(n=>norm(n)!=='övrigt').sort((a,b)=>a.localeCompare(b,'sv'))

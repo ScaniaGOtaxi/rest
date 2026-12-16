@@ -10,7 +10,7 @@ function effectiveUnit(g,v){
 }
 function hasHours(g){return (g.hours??(g.id==='0'||/^truck(ar)?$/i.test(g.name)))&&!g.sections?.some(s=>s.type==='meter'&&!s.visible)}
 function activeSections(group){
- return group.sections.filter(s=>s.enabled&&s.visible&&s.type!=='meter').map(s=>({title:s.title,type:s.type,questions:[...(s.type==='vehicleStatus'?['Fordonets status']:[]),...s.questions.filter(q=>q.visible).map(q=>q.text)]})).filter(s=>s.questions.length)
+ return group.sections.filter(s=>s.enabled&&s.visible&&s.type!=='meter').map(s=>({title:s.title,type:s.type,questions:[...(s.type==='vehicleStatus'?['Fordonets status']:group.roadForm&&s.type==='alcohol'?['Status']:group.roadForm&&s.type==='service'?['Rapportera service, reparation eller inspektion']:[]),...s.questions.filter(q=>q.visible).map(q=>q.text)]})).filter(s=>s.questions.length)
 }
 function configure(source){
  const config=structuredClone(source)
@@ -77,20 +77,50 @@ function makeCard(d,config,version,author){
   const blocks=activeSections(group)
   let index=0
   const lines=[]
+  const road=group.roadForm===true
+  const faultKeys=[]
+  let alcoholFault=false
+  const notes=[]
+  function detail(i,required){
+   const text=d.details?.[i]??''
+   check(typeof text==='string'&&text.length<=1100&&(!required||text.trim()))
+   if(text.trim())notes.push(text.trim())
+   return text.trim()?' · '+text.trim():''
+  }
   for(const b of blocks){
    const status=d.answers[index]
    lines.push(b.title)
    for(const [j,text] of b.questions.entries()){
     const answer=d.answers[index++]
+    if(road&&b.type==='alcohol'){
+     check(['OK','Service','Ej monterad','Annat'].includes(answer))
+     const fault=['Service','Annat'].includes(answer)
+     if(fault){alcoholFault=true;faultKeys.push(text)}
+     lines.push((fault?'Fel – ':'')+'Alkolås: '+answer+detail(index-1,fault))
+     continue
+    }
+    if(road&&b.type==='service'){
+     check(['Nej','Service','Inspektion','Reparation'].includes(answer))
+     if(answer!=='Nej')lines.push(answer+detail(index-1,true))
+     else lines.push('Inget arbete rapporterat')
+     continue
+    }
     if(b.type==='vehicleStatus'&&j>0){
      if(answer===null)continue
      check(status==='Fel')
     }
     check(answer==='OK'||answer==='Fel')
-    lines.push(answer+' – '+text)
+    if(road&&answer==='Fel')faultKeys.push(text)
+    const needsComment=answer==='Fel'&&!(b.type==='vehicleStatus'&&j===0&&d.answers.slice(index,index+b.questions.length-1).includes('Fel'))
+    lines.push(answer+' – '+text+(road&&answer==='Fel'?detail(index-1,needsComment):''))
    }
   }
-  const failed=d.answers.includes('Fel')
+  const failed=d.answers.includes('Fel')||alcoholFault
+  const generalNote=d.note
+  if(road){
+   d.note=[...notes,d.note.trim()].filter(Boolean).join('\n')
+   check(d.note.length<=12000)
+  }
   check(!failed||d.note.trim())
   const vehicle=config.vehicles.find(v=>v.name.toLowerCase()===d.machine.trim().toLowerCase())
   check(!vehicle||vehicle.group===group.id&&(!vehicle.status||vehicle.status==='active'))
@@ -101,9 +131,9 @@ function makeCard(d,config,version,author){
   check(hours===null||(meterUnit!=='none'&&validHours(hours)&&validDay(d.day)))
   d.title=[d.day,group.name,d.machine,failed?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
   check(JSON.stringify(d.questionOrder)===JSON.stringify(group.questions),412)
-  d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...lines,'','Kommentar: '+d.note].join('\n')
+  d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...lines,'','Kommentar: '+generalNote].join('\n')
   if(hours!==null)d.body+='\n'+formatted({meterUnit},hours)
-  return {meterUnit,hours,vehicleId:vehicle?.id??null,machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+author,day:d.day,sender:d.sender}
+  return {faultKeys,meterUnit,hours,vehicleId:vehicle?.id??null,machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+author,day:d.day,sender:d.sender}
 }
 async function handle(r,env){
  const url=new URL(r.url),path=url.pathname
@@ -140,7 +170,7 @@ async function handle(r,env){
    check(limit.n<=15,429)
    const ticket=random()
    await env.DB.batch([sql('DELETE FROM limits WHERE expires<?',now),sql('INSERT INTO limits VALUES(?,1,?)','once:'+ticket,now+7200000)])
-   return json({version,ticket,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),mixedUnits:config.vehicles.some(v=>v.group===g.id&&(!v.status||v.status==='active')&&effectiveUnit(g,v)!==effectiveUnit(g)),hours:hasHours(g),meterUnit:unitOf(g)}))})
+   return json({version,ticket,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),roadForm:!!g.roadForm,mixedUnits:config.vehicles.some(v=>v.group===g.id&&(!v.status||v.status==='active')&&effectiveUnit(g,v)!==effectiveUnit(g)),hours:hasHours(g),meterUnit:unitOf(g)}))})
   }
   check(typeof d.ticket==='string'&&/^[a-f0-9]{64}$/.test(d.ticket),400)
   d.sender='Gäst (ej inloggad)'
