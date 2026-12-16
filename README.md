@@ -6,6 +6,16 @@ Kontrollpunkterna är exempel. Stäm av mot maskinernas manualer och era rutiner
 
 ## Drift
 
-Cloudflare Worker `rest` använder D1-bindningen `DB`. Gränssnittet och loggan ligger i `worker.mjs`. Rapporthistorik och konton ligger i D1. Databasen är redan initierad. `schema.sql` beskriver tabellerna.
+Cloudflare Worker `rest` använder D1-bindningen `DB`. Gränssnittet och standardloggan ligger i `app.html`. Kör `node build.mjs` efter ändringar och spara även den genererade filen `page.mjs`. Rapporthistorik och konton ligger i D1. Databasen är redan initierad. `schema.sql` beskriver tabellerna.
 
 Kör `node test.mjs` med Node.js 24 för att testa behörigheter och lösenordsbyte i en tillfällig databas. Cloudflare Workers Builds kan distribuera från main med `npx wrangler deploy`. Förvara hemligheter i Cloudflare. Lägg aldrig startkoder, lösenord eller rapporter i Git.
+
+## Administration
+
+- User fyller i kontrollkort och ser egna fel, rapporter och kalkylark.
+- Admin ser alla rapporter och kan registrera åtgärder, fordon, bilder, grupper, förare och frågor.
+- Superadmin sköter även inloggningskonton, roller, menyordning och logotyp.
+- Förarregistret ger namnförslag. Det ger ingen inloggning.
+- Fel följs upp per kontrollkort. Markera kortet som åtgärdat först när alla fel har hanterats. Historiken finns kvar under Alla.
+- Rapportkalkylarket kan filtreras och exporteras som semikolonseparerad CSV. Ingen extern delning sker.
+- migration.sql har körts på qfsr-rest. Den lägger till register, fordonsbilder och åtgärder. Tidigare kontrollkort ligger kvar.
