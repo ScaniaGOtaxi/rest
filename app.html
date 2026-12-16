@@ -1461,12 +1461,12 @@ async function resize(file){
  }finally{img.close()}
 }
 const pictures=/*MODELS*/{}
-const pictureNames={telfer:'Telfer',linde:'Linde',kalmar:'Kalmar',hako:'Hako Citymaster',newholland:'New Holland',valtra:'Valtra',jcb:'JCB 427',volvo60:'Volvo L60H',volvo70:'Volvo L70H',crafter:'VW Crafter',scania:'Scania G500',buzz:'VW ID Buzz'}
+const pictureNames={telfer:'Telfer',linde:'Linde',kalmar:'Kalmar',hako:'Hako Citymaster',newholland:'New Holland',valtra:'Valtra',jcb:'JCB 427',volvo60:'Volvo L60H',volvo70:'Volvo L70H',crafter:'VW Crafter',scania:'Scania G500',buzz:'VW ID Buzz',idpolo:'VW ID. Polo – vit'}
 const vehicleStates={active:'Aktivt',hidden:'Dolt','handed-over':'Överlämnat'}
 function isActiveVehicle(v){return !v.status||v.status==='active'}
 function standardImage(v){
  const text=norm((v.model||'')+' '+v.name).replaceAll(' ','')
- const match=Object.keys(pictures).find(k=>text.includes(k))
+ const match=/id[. -]*polo/i.test(v.model||'')?'idpolo':Object.keys(pictures).find(k=>text.includes(k))
  const group=cfg.groups.find(g=>g.id===v.group)
  return pictures[v.picture]||pictures[match]||pictures[unitOf(group)==='km'?'crafter':v.group==='1'||/telf|lyft/i.test(group?.name)?'telfer':'linde']
 }
