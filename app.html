@@ -225,7 +225,7 @@ header #account button:hover{border-color:#ff9138}
 <section><label>Fordonsgrupp<select id="group"></select></label>
 <label>Fordon<select id="vehicle"></select></label><div id="vehiclePhoto"></div>
 <div class="grid fields"><label>Maskin-ID<input required maxlength="100" id="machine" placeholder="Ange maskinnummer"></label><label>Förare<input required maxlength="100" list="people" id="person" placeholder="Välj eller skriv namn"><datalist id="people"></datalist></label></div>
-<label>Rapportör<select id="sender"></select></label><label>Kontrolldatum<input required type="date" id="day"></label><label id="hourLabel">Maskintimmar (valfritt)<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i timmar"></label></section>
+<label>Rapportör<select id="sender"></select></label><label>Kontrolldatum<input required type="date" id="day"></label><label id="hourLabel">Maskintimmar (valfritt)<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i km eller timmar"></label></section>
 <section><div class="line"><strong>Kontrollpunkter</strong><b id="count"></b></div><progress id="bar"></progress>
 <p>Följ maskinens manual och arbetsplatsens kontrollrutiner.</p>
 <div id="items"></div><aside hidden id="warning">Använd inte maskinen vid säkerhetsbrist. Rapportera till ansvarig enligt era rutiner. Appen skickar ingen avisering.</aside>
@@ -338,9 +338,9 @@ function exportCards(rows,format){
  const name='QFSR-'+today()
  const ids=new Set(rows.map(c=>c.id))
  const log=actions.filter(a=>ids.has(a.report))
- const data=[['Kort','Datum','Fordonsgrupp','Fordon','Förare','Rapportör','Timmar','Status','Fel','Åtgärder','Senast','Av','Kommentar'],...rows.map(c=>{
+ const data=[['Kort','Datum','Fordonsgrupp','Fordon','Förare','Rapportör','Mätarställning','Enhet','Status','Fel','Åtgärder','Senast','Av','Kommentar'],...rows.map(c=>{
   const updates=log.filter(a=>a.report===c.id)
-  return [c.id,c.day,c.group,c.machine,c.driver,c.sender,c.hours??'',statusOf(c),c.body.split('\n').filter(l=>l.startsWith('Fel – ')).join(', '),updates.length,updates[0]?.created||'',updates[0]?.author||'',c.note]
+  return [c.id,c.day,c.group,c.machine,c.driver,c.sender,c.hours??'',Number.isFinite(c.hours)?unitOf(c):'',statusOf(c),c.body.split('\n').filter(l=>l.startsWith('Fel – ')).join(', '),updates.length,updates[0]?.created||'',updates[0]?.author||'',c.note]
  })]
  const text=rows.map(c=>[c.body,statusOf(c),...log.filter(a=>a.report===c.id).map(a=>[a.created,a.author,a.status,a.note].join(' · '))].join('\n')).join('\n\n')
  if(format==='csv')return csvFile(data,name)
@@ -498,7 +498,7 @@ let at=0
 const lines=visibleBlocks(cfg.groups[type]).flatMap(b=>[b.title,...b.questions.flatMap(q=>{const answer=a[at++];return answer?[answer+' – '+q]:[]})])
 let body=[title,'Rapportör: '+sender,'Operatör: '+$('person').value,'',...lines,'','Kommentar: '+($('note').value||'–')].join('\n')
 const hours=$('hours').value===''?null:Number($('hours').value)
-if(hours!==null)body+='\nMaskintimmar: '+hours+' h'
+if(hours!==null)body+='\n'+meterName(unitOf(cfg.groups[type]))+': '+hours
 page('review');add('h1','Granska kontrollen');add('pre',body,add('section',''));if(a.includes('Fel'))add('aside',$('warning').textContent)
 add('button','Ändra',$('view'),()=>page())
 add('button',ticket?'Skicka kontroll':'Spara kontroll',$('view'),async e=>{
@@ -524,7 +524,7 @@ add('button',ticket?'Skicka kontroll':'Spara kontroll',$('view'),async e=>{
 async function api(action,data={}){
  const r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-QFSR':'1'},body:JSON.stringify({...data,actor:me?.id})})
  if(r.status===401&&me)location.reload()
- if(!r.ok)throw Error(({400:action==='guestSend'?'Kontrollera maskin-ID, grupp och eventuella obligatoriska maskintimmar.':'Kontrollera uppgifterna och försök igen.',410:'Kontrollkortet är redan inskickat eller har gått ut.',412:'Underlaget har ändrats. Öppna kontrollkortet på nytt.',422:'Nuvarande lösenord är fel.',401:'Fel namn eller lösenord.',403:'Behörighet saknas eller startkoden är fel.',409:'Namnet finns redan.',429:'För många försök. Vänta en minut.'})[r.status]||'Kontrollera uppgifterna och försök igen.')
+ if(!r.ok)throw Error(({400:action==='guestSend'?'Kontrollera maskin-ID, grupp och eventuella obligatoriska mätarställningar.':'Kontrollera uppgifterna och försök igen.',410:'Kontrollkortet är redan inskickat eller har gått ut.',412:'Underlaget har ändrats. Öppna kontrollkortet på nytt.',422:'Nuvarande lösenord är fel.',401:'Fel namn eller lösenord.',403:'Behörighet saknas eller startkoden är fel.',409:'Namnet finns redan.',429:'För många försök. Vänta en minut.'})[r.status]||'Kontrollera uppgifterna och försök igen.')
  return r.json()
 }
 window.onunhandledrejection=e=>{$('error').textContent=e.reason.message;scrollTo(0,0)}
@@ -681,7 +681,7 @@ const sections={
  'Administration':['drivers','admins']
 }
 const tabs={
- hours:['Maskintimmar',statistics,'statistics'],meter:['Mätarrapportering',meter,'meter'],
+ hours:['Km & maskintimmar',statistics,'statistics'],meter:['Mätarrapportering',meter,'meter'],
  sheet:['Rapportkalkylark',sheet,'report-sheet'],cards:['Kontrollkort',showHistory,'overview'],
  faults:['Fel & åtgärder',faults,'maintenance'],fleet:['Fordon & bilder',fleet,'settings'],
  groups:['Fordonsgrupper',groups,'groups'],questions:['Kontrollfrågor',questions,'questions'],
@@ -797,12 +797,21 @@ async function commit(next,back){
  await api('config',{config:next,version})
  await refresh();back();$('notice').textContent='Ändringarna har sparats.'
 }
+const unitOf=g=>g?.meterUnit==='km'?'km':'h'
+const meterName=u=>u==='km'?'Kilometer (km)':'Maskintimmar (h)'
+function vehicleUnit(id){
+ const vehicle=cfg.vehicles.find(v=>v.id===id)
+ return unitOf(cfg.groups.find(g=>g.id===vehicle?.group))
+}
+const meterOptions=[['no','Ingen mätare'],['yes','Maskintimmar (h)'],['km','Kilometer (km)']]
 function hasHours(g){return (g.hours??(g.id==='0'||/^truck(ar)?$/i.test(g.name)))&&!g.sections?.some(s=>s.type==='meter'&&!s.visible)}
 function syncHours(){
  const day=$('day').value
  const required=!$('hourLabel').hidden&&cfg.schedule?.some(x=>x.date.slice(0,7)===day.slice(0,7)&&x.date<=day)
  $('hours').required=!!required&&!!$('vehicle').value
- $('hourLabel').firstChild.nodeValue=required?'Maskintimmar (obligatoriskt vid månadsskifte för fordon med mätare)':'Maskintimmar (valfritt)'
+ const label=meterName(unitOf(cfg.groups[type]))
+ $('hours').placeholder=label
+ $('hourLabel').firstChild.nodeValue=label+(required?' – obligatoriskt vid månadsskifte för fordon med mätare':' – valfritt')
 }
 $('day').oninput=syncHours
 function selectGroup(){
@@ -833,17 +842,17 @@ async function photo(parent,id){
 function groups(){
  const box=panel('Fordonsgrupper')
  const name=field(box,'Namn på ny grupp')
- const counter=pick(box,'Maskintimmar för ny grupp',[['no','Avstängt'],['yes','Aktiverat']])
+ const counter=pick(box,'Mätarenhet för ny grupp',meterOptions)
  const from=pick(box,'Kopiera kontrollfrågor från',groupChoices())
  primary(box,'Skapa grupp',()=>{
   const next=structuredClone(cfg)
-  next.groups.push({sections:structuredClone(cfg.groups.find(g=>g.id===from.value).sections),hours:counter.value==='yes',name:name.value.trim(),id:crypto.randomUUID(),questions:cfg.groups.find(g=>g.id===from.value).questions})
+  next.groups.push({sections:structuredClone(cfg.groups.find(g=>g.id===from.value).sections),hours:counter.value!=='no',meterUnit:counter.value==='km'?'km':'h',name:name.value.trim(),id:crypto.randomUUID(),questions:cfg.groups.find(g=>g.id===from.value).questions})
   return commit(next,groups)
  })
  cfg.groups.forEach((g,i)=>{
   const row=add('section',''),count=cfg.vehicles.filter(v=>v.group===g.id).length
   const label=field(row,'Gruppnamn',g.name)
-  const counter=pick(row,'Maskintimmar',[['yes','Aktiverat'],['no','Avstängt']],(g.hours??(g.id==='0'||/^truck(ar)?$/i.test(g.name)))?'yes':'no')
+  const counter=pick(row,'Mätarenhet',meterOptions,(g.hours??(g.id==='0'||/^truck(ar)?$/i.test(g.name)))?(g.meterUnit==='km'?'km':'yes'):'no')
   const groupToggles=add('div','',row);groupToggles.className='sectionSwitches'
   const switches=g.sections.map(section=>{
    if(section.type==='meter')return null
@@ -853,7 +862,7 @@ function groups(){
   })
   add('p',count+' fordon · '+g.questions.length+' frågor',row)
   const bar=tools(row)
-  add('button','Spara grupp',bar,()=>{const next=structuredClone(cfg);next.groups[i].hours=counter.value==='yes';next.groups[i].sections.forEach((s,j)=>{if(switches[j])s.enabled=switches[j].checked});next.groups[i].name=label.value.trim();return commit(next,groups)})
+  add('button','Spara grupp',bar,()=>{const next=structuredClone(cfg);next.groups[i].hours=counter.value!=='no';next.groups[i].meterUnit=counter.value==='km'?'km':'h';next.groups[i].sections.forEach((s,j)=>{if(switches[j])s.enabled=switches[j].checked});next.groups[i].name=label.value.trim();return commit(next,groups)})
   add('button','Kontrollfrågor',bar,()=>{mark('questions',true);questions(g.id)})
   add('button','Ta bort',bar,()=>{if(confirm('Ta bort gruppen '+g.name+'?')){const next=structuredClone(cfg);next.groups.splice(i,1);return commit(next,groups)}}).disabled=!!count||cfg.groups.length===1
  })
@@ -868,7 +877,7 @@ function questions(id=cfg.groups[0].id){
 function questionEditor(){return `<section class="panel"><h2>Sektioner & frågor</h2>${adminHelp('Välj grupp, redigera frågor och ordning och spara. Historiska rapporter behåller sina frågor.')}<label class="field">Fordonsgrupp<select id="question-group">${cfg.groups.map(g=>[g.id,g]).map(([id,g])=>`<option value="${esc(id)}" ${id===editingGroup?'selected':''}>${esc(g.name==='Truck'?'Truckar':g.name)}</option>`).join('')}</select></label><p class="sub">Sektionen måste också vara aktiv under Fordonsgrupper.</p><form id="question-editor"><div id="sections-list"></div><div class="actions"><button type="button" id="add-section">+ Ny sektion med frågor</button><button class="primary">Spara sektioner och frågor</button></div><p id="questions-result" role="status"></p></form></section>`}
 function bindQuestionEditor(){
  const list=app.querySelector('#sections-list'),form=app.querySelector('#question-editor');
- const draw=()=>{list.innerHTML=editingSections.map((s,i)=>`<fieldset class="section-editor" data-section="${esc(s.id)}"><legend>${i+1}. ${esc(s.title)}</legend><div class="reorder-actions"><button type="button" data-move-section="${i}" data-direction="-1" aria-label="Flytta sektionen upp" ${i===0?'disabled':''}>↑ Upp</button><button type="button" data-move-section="${i}" data-direction="1" aria-label="Flytta sektionen ner" ${i===editingSections.length-1?'disabled':''}>↓ Ner</button>${s.type==='custom'?`<button type="button" data-remove-section="${i}">Ta bort sektion</button>`:''}</div><label class="field">Sektionens rubrik<input data-title="${i}" value="${esc(s.title)}" maxlength="200" required></label><label class="toggle"><input type="checkbox" data-section-visible="${i}" ${s.visible?'checked':''}>Visa sektionen</label>${['daily','weekly','vehicleStatus','custom'].includes(s.type)?`<div class="question-edit-list">${s.questions.map((q,j)=>`<div class="question-edit-row"><label class="field">Fråga ${j+1}<input data-question="${i}:${j}" value="${esc(q.text)}" maxlength="500" required></label><label class="toggle"><input type="checkbox" data-question-visible="${i}:${j}" ${q.visible?'checked':''}>Visa</label><div class="reorder-actions"><button type="button" data-move-question="${i}:${j}" data-direction="-1" aria-label="Flytta frågan upp" ${j===0?'disabled':''}>↑</button><button type="button" data-move-question="${i}:${j}" data-direction="1" aria-label="Flytta frågan ner" ${j===s.questions.length-1?'disabled':''}>↓</button><button type="button" data-remove-question="${i}:${j}" aria-label="Ta bort frågan">Ta bort</button></div></div>`).join('')}</div><button type="button" data-add-question="${i}" ${s.questions.length>=80?'disabled':''}>+ Lägg till fråga</button>`:`<p class="sub">${s.type==='meter'?'Maskintimmar styrs även under Fordonsgrupper.':s.type==='equipment'?'Lägg till en egen sektion för frågor om extrautrustning.':'Denna sektion använder appens fasta fält. Lägg till en egen sektion för fler kontrollfrågor.'}</p>`}</fieldset>`).join('')};
+ const draw=()=>{list.innerHTML=editingSections.map((s,i)=>`<fieldset class="section-editor" data-section="${esc(s.id)}"><legend>${i+1}. ${esc(s.title)}</legend><div class="reorder-actions"><button type="button" data-move-section="${i}" data-direction="-1" aria-label="Flytta sektionen upp" ${i===0?'disabled':''}>↑ Upp</button><button type="button" data-move-section="${i}" data-direction="1" aria-label="Flytta sektionen ner" ${i===editingSections.length-1?'disabled':''}>↓ Ner</button>${s.type==='custom'?`<button type="button" data-remove-section="${i}">Ta bort sektion</button>`:''}</div><label class="field">Sektionens rubrik<input data-title="${i}" value="${esc(s.title)}" maxlength="200" required></label><label class="toggle"><input type="checkbox" data-section-visible="${i}" ${s.visible?'checked':''}>Visa sektionen</label>${['daily','weekly','vehicleStatus','custom'].includes(s.type)?`<div class="question-edit-list">${s.questions.map((q,j)=>`<div class="question-edit-row"><label class="field">Fråga ${j+1}<input data-question="${i}:${j}" value="${esc(q.text)}" maxlength="500" required></label><label class="toggle"><input type="checkbox" data-question-visible="${i}:${j}" ${q.visible?'checked':''}>Visa</label><div class="reorder-actions"><button type="button" data-move-question="${i}:${j}" data-direction="-1" aria-label="Flytta frågan upp" ${j===0?'disabled':''}>↑</button><button type="button" data-move-question="${i}:${j}" data-direction="1" aria-label="Flytta frågan ner" ${j===s.questions.length-1?'disabled':''}>↓</button><button type="button" data-remove-question="${i}:${j}" aria-label="Ta bort frågan">Ta bort</button></div></div>`).join('')}</div><button type="button" data-add-question="${i}" ${s.questions.length>=80?'disabled':''}>+ Lägg till fråga</button>`:`<p class="sub">${s.type==='meter'?'Mätarenheten styrs även under Fordonsgrupper.':s.type==='equipment'?'Lägg till en egen sektion för frågor om extrautrustning.':'Denna sektion använder appens fasta fält. Lägg till en egen sektion för fler kontrollfrågor.'}</p>`}</fieldset>`).join('')};
  draw();
  const pair=value=>value.split(':').map(Number);
  form.oninput=e=>{const el=e.target;if(el.dataset.title!==undefined){editingSections[+el.dataset.title].title=el.value;el.closest('fieldset').querySelector('legend').textContent=(+el.dataset.title+1)+'. '+el.value}if(el.dataset.question!==undefined){const [i,j]=pair(el.dataset.question);editingSections[i].questions[j].text=el.value}if(el.dataset.sectionVisible!==undefined)editingSections[+el.dataset.sectionVisible].visible=el.checked;if(el.dataset.questionVisible!==undefined){const [i,j]=pair(el.dataset.questionVisible);editingSections[i].questions[j].visible=el.checked}};
@@ -1035,7 +1044,7 @@ function standardImage(v){
  const text=norm((v.model||'')+' '+v.name).replaceAll(' ','')
  const match=Object.keys(pictures).find(k=>text.includes(k))
  const group=cfg.groups.find(g=>g.id===v.group)
- return pictures[v.picture]||pictures[match]||pictures[v.group==='1'||/telf|lyft/i.test(group?.name)?'telfer':'linde']
+ return pictures[v.picture]||pictures[match]||pictures[unitOf(group)==='km'?'crafter':v.group==='1'||/telf|lyft/i.test(group?.name)?'telfer':'linde']
 }
 function fleet(){
  page('panel')
@@ -1085,7 +1094,7 @@ function fleet(){
   const unit=pick(fields,'Mätarenhet',[])
   function units(){
    const enabled=hasHours(cfg.groups.find(g=>g.id===group.value))
-   unit.replaceChildren(new Option(enabled?'Maskintimmar (h)':'Ingen mätare','group'))
+   unit.replaceChildren(new Option(enabled?meterName(unitOf(cfg.groups.find(g=>g.id===group.value))):'Ingen mätare','group'))
    if(enabled)unit.add(new Option('Ingen mätare','none'))
    if(enabled&&v?.unit==='none')unit.value='none'
   }
@@ -1218,7 +1227,7 @@ function sheet(){
  const fields=[
   ['Datum',c=>c.day],['Fordon / maskin',c=>c.machine],['Förare',c=>c.driver],['Kommentarer',c=>c.note],['Kontrolltyp',typeOf],
   ['Öppna',c=>Number(statusOf(c)==='Öppet')],['Pågår',c=>Number(statusOf(c)==='Pågår')],['Åtgärdade',c=>Number(statusOf(c)==='Åtgärdat')],
-  ['Mätarställning',c=>c.hours??''],['Enhet',c=>Number.isFinite(c.hours)?'h':''],['Fordonsgrupp',c=>c.group],['Rapportör',c=>c.sender],
+  ['Mätarställning',c=>c.hours??''],['Enhet',c=>Number.isFinite(c.hours)?unitOf(c):''],['Fordonsgrupp',c=>c.group],['Rapportör',c=>c.sender],
   ['Status',c=>c.meterOnly?'Avläst':statusOf(c)],['Senaste åtgärd',c=>actions.find(x=>x.report===c.id)?.note||'']
  ]
  const filters=[1,2,4,10,11,12].map(i=>{
@@ -1285,13 +1294,13 @@ function sheet(){
  }
  grid.oninput=()=>render();render()
 }
-function hourFleet(){
- const result=new Map(cfg.vehicles.filter(v=>hasHours(cfg.groups.find(g=>g.id===v.group))).map(v=>[v.id,v.name]))
- for(const row of readings)if(!result.has(machineKey(row)))result.set(machineKey(row),row.machine)
+function hourFleet(unit){
+ const result=new Map(cfg.vehicles.filter(v=>vehicleUnit(v.id)===unit&&v.unit!=='none'&&hasHours(cfg.groups.find(g=>g.id===v.group))).map(v=>[v.id,v.name]))
+ for(const row of readings)if(unitOf(row)===unit&&!result.has(machineKey(row)))result.set(machineKey(row),row.machine)
  return result
 }
-function hoursFor(id){
- return readings.filter(c=>machineKey(c)===id).sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id)
+function hoursFor(id,unit=vehicleUnit(id)){
+ return readings.filter(c=>unitOf(c)===unit&&machineKey(c)===id).sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id)
 }
 function gridTable(parent,rows){
  const wrap=add('div','',parent);wrap.className='scroll'
@@ -1304,7 +1313,7 @@ function gridTable(parent,rows){
 function scheduleEditor(){
  const box=add('section','')
  add('h2','Sista arbetsdagar & mätarställning',box)
- add('p','Ett datum per månad. Från det valda datumet till månadens slut krävs timvärde på nya kontrollkort för grupper med maskintimmar. Påminnelser visas här i appen.',box)
+ add('p','Ett datum per månad. Från det valda datumet till månadens slut krävs mätarställning på nya kontrollkort för grupper med mätare. Påminnelser visas här i appen.',box)
  const dates=add('div','',box)
  function insert(r){
   const grid=add('div','',dates);grid.className='tools'
@@ -1324,9 +1333,9 @@ function scheduleEditor(){
 function meter(){
  const box=panel('Mätarrapportering')
  scheduleEditor()
- add('p','Registrera aktuell mätarställning i timmar. En separat avläsning räknas inte som en daglig kontroll.',box)
+ add('p','Registrera aktuell mätarställning i km eller timmar. En separat avläsning räknas inte som en daglig kontroll.',box)
  const fleet=cfg.vehicles.filter(v=>isActiveVehicle(v)&&v.unit!=='none'&&hasHours(cfg.groups.find(g=>g.id===v.group)))
- if(!fleet.length){add('p','Lägg till ett fordon i en grupp med maskintimmar för att registrera avläsningar.',box);return}
+ if(!fleet.length){add('p','Lägg till ett fordon i en grupp med mätare för att registrera avläsningar.',box);return}
  const form=add('form','',box)
  const grid=add('div','',form);grid.className='grid fields'
  const machine=pick(grid,'Fordon',fleet.map(v=>[v.id,v.name]))
@@ -1335,8 +1344,9 @@ function meter(){
  const note=field(grid,'Kommentar');note.maxLength=1500
  const previous=add('p','',form)
  function hint(){
+  val.parentNode.firstChild.nodeValue=meterName(vehicleUnit(machine.value))
   const last=hoursFor(machine.value).at(-1)
-  previous.textContent=last?'Senaste avläsning: '+last.hours+' h · '+last.day:'Ingen tidigare avläsning.'
+  previous.textContent=last?'Senaste avläsning: '+last.hours+' '+unitOf(last)+' · '+last.day:'Ingen tidigare avläsning.'
  }
  machine.onchange=()=>{hint();val.value=''};hint()
  const send=add('button','Spara avläsning',form);send.className='primary'
@@ -1362,16 +1372,17 @@ function meter(){
   out.replaceChildren()
   const due=cfg.schedule?.find(x=>x.date.startsWith(month.value))?.date||month.value
   const missing=fleet.filter(v=>!hoursFor(v.id).some(c=>c.day.startsWith(month.value)&&c.day>=due))
-  add('p',missing.length?'Saknar avläsning: '+missing.map(v=>v.name).join(', '):'Alla registrerade fordon med timräknare har en avläsning.',out)
-  gridTable(out,[['Datum','Fordon','Maskintimmar','Rapportör','Källa','Kommentar'],...readings.filter(x=>x.day.startsWith(month.value)).map(c=>[c.day,c.machine,c.hours,c.sender,c.meterOnly?'Mätarrapport':'Kontrollkort',c.note])])
+  add('p',missing.length?'Saknar avläsning: '+missing.map(v=>v.name).join(', '):'Alla registrerade fordon med mätare har en avläsning.',out)
+  gridTable(out,[['Datum','Fordon','Mätarställning','Enhet','Rapportör','Källa','Kommentar'],...readings.filter(x=>x.day.startsWith(month.value)).map(c=>[c.day,c.machine,c.hours,unitOf(c),c.sender,c.meterOnly?'Mätarrapport':'Kontrollkort',c.note])])
  }
  month.onchange=render;render()
 }
 function statistics(){
- const box=panel('Maskintimmar')
+ const box=panel('Km & maskintimmar')
  const grid=add('div','',box);grid.className='grid fields'
  const month=field(grid,'Månad',today().slice(0,7));month.type='month'
- const fleet=hourFleet()
+ const selector=pick(grid,'Mätarenhet',[['h',meterName('h')],['km',meterName('km')]],'h')
+ let fleet=hourFleet(selector.value)
  const vehicle=pick(grid,'Fordon',[['','Alla fordon'],...fleet])
  add('p','Förändring räknas från föregående månads sista avläsning till vald månads sista avläsning. Saknade värden och sjunkande mätarställningar ingår inte i summan.',box)
  const out=add('div','',box)
@@ -1379,13 +1390,14 @@ function statistics(){
  function render(){
   if(!month.value)return
   const year=month.value.slice(0,4)
+  const unit=selector.value
   const ids=[...fleet.keys()].filter(id=>!vehicle.value||vehicle.value===id)
   function calculate(m){
    const prev=new Date(Date.UTC(Number(year),m-2,1)).toISOString().slice(0,7)
    const current=year+'-'+String(m).padStart(2,'0')
    let sum=0,count=0
    const rows=ids.map(id=>{
-    const all=hoursFor(id)
+    const all=hoursFor(id,unit)
     const a=all.filter(x=>x.day.startsWith(prev)).at(-1)
     const b=all.filter(x=>x.day.startsWith(current))
     const last=b.at(-1)
@@ -1398,13 +1410,18 @@ function statistics(){
   }
   out.replaceChildren();yearBox.replaceChildren()
   const active=calculate(Number(month.value.slice(5)))
-  const data=[['Fordon','Föregående (h)','Senaste (h)','Datum','Förändring (h)','Status'],...active.rows]
-  add('h2','Registrerad förändring: '+active.summary[3]+' h',out)
+  const data=[['Fordon','Föregående ('+unit+')','Senaste ('+unit+')','Datum','Förändring ('+unit+')','Status'],...active.rows]
+  add('h2','Registrerad förändring: '+active.summary[3]+' '+unit,out)
   gridTable(out,data)
   add('h2','Årsöversikt '+year,yearBox)
-  const months=[['Månad','Beräknade fordon','Utan beräkning','Förändring (h)'],...Array.from({length:12},(_,i)=>calculate(i+1).summary)]
+  const months=[['Månad','Beräknade fordon','Utan beräkning','Förändring ('+unit+')'],...Array.from({length:12},(_,i)=>calculate(i+1).summary)]
   gridTable(yearBox,months)
-  primary(yearBox,'Exportera månad och år',()=>csvFile([...data,[],...months],'Maskintimmar-'+month.value))
+  primary(yearBox,'Exportera månad och år',()=>csvFile([...data,[],...months],'Mätarställning-'+unit+'-'+month.value))
+ }
+ selector.onchange=()=>{
+  fleet=hourFleet(selector.value)
+  vehicle.replaceChildren(new Option('Alla fordon',''),...Array.from(fleet,([id,name])=>new Option(name,id)))
+  render()
  }
  month.onchange=vehicle.onchange=render;render()
 }
