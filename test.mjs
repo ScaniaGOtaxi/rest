@@ -24,7 +24,7 @@ await call('setup',{code:'test',name:'A',password})
 await call('setup',{code:'test',name:'B',password},409)
 const root=cookie
 for(let role of ['Admin','User'])await call('create',{actor:1,role,name:role,password})
-await call('save',{actor:1,machine:'T',driver:'Test',group:'0',answers:Array(8).fill('Fel'),version:0,note:'test',day:'2026-01-01',sender:'A'})
+await call('save',{questionOrder:(await call('status')).config.groups[0].questions,actor:1,machine:'T',driver:'Test',group:'0',answers:Array(9).fill('Fel'),version:0,note:'test',day:'2026-01-01',sender:'A'})
 await call('login',{name:'User',password})
 await call('logo',{actor:3},403)
 assert.equal((await call('status')).cards.length,0)
@@ -80,7 +80,7 @@ await call('logout')
 const guest=await call('guestStart')
 assert.deepEqual(Object.keys(guest).sort(),['groups','schedule','ticket','version'])
 for(const action of ['config','save','photo','image','role','fix','password','logo'])await call(action,{},401)
-const guestCard={...guest,day:'2026-01-01',group:'0',machine:'T',driver:'Förare',note:'',answers:Array(8).fill('OK'),sender:'A',actor:1}
+const guestCard={...guest,questionOrder:guest.groups[0].questions,day:'2026-01-01',group:'0',machine:'T',driver:'Förare',note:'',answers:[...Array(5).fill('OK'),null,null,null,null],sender:'A',actor:1}
 await call('guestSend',{...guestCard,answers:[]},400)
 assert.deepEqual(await call('guestSend',guestCard),{ok:true})
 await call('guestSend',guestCard,410)
@@ -125,3 +125,28 @@ const report={...guestCard,ticket:fresh.ticket,version:fresh.version,day:'2025-0
 await call('guestSend',report,400)
 await call('guestSend',{...report,hours:0})
 console.log('Hours OK')
+assert.equal(fresh.groups[0].blocks.length,2)
+assert.equal(fresh.groups[0].blocks[0].questions.length,4)
+assert.equal(fresh.groups[0].blocks[1].questions[0],'Fordonets status')
+await call('login',{name:'A',password:next})
+const original=await call('status')
+const edited=structuredClone(original.config)
+const truck=edited.groups[0]
+assert.equal(truck.sections.length,7)
+assert.equal(truck.sections[0].questions.length,8)
+assert.equal(truck.sections[0].questions[0].visible,false)
+const daily=truck.sections[0].questions
+;[daily[2],daily[4]]=[daily[4],daily[2]]
+;[truck.questions[0],truck.questions[1]]=[truck.questions[1],truck.questions[0]]
+await call('config',{actor:1,version:original.version,config:edited})
+const changed=await call('status')
+assert.equal(changed.config.groups[0].questions[0],daily[2].text)
+assert.deepEqual(original.cards,changed.cards)
+await call('logout')
+const newGuest=await call('guestStart')
+const submission={...guestCard,ticket:newGuest.ticket,version:newGuest.version}
+await call('guestSend',submission,412)
+submission.questionOrder=truck.questions
+await call('guestSend',{...submission,answers:[...Array(5).fill('OK'),'Fel',null,null,null],note:'Test'},400)
+await call('guestSend',{...submission,answers:['OK','OK','OK','OK','Fel',null,null,null,null],note:'Test'})
+console.log('Sections OK')

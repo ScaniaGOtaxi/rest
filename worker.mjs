@@ -1,7 +1,23 @@
 import html from './page.mjs'
 const defaults={"groups": [{"id": "0", "name": "Truck", "questions": ["Däck och hjul", "Gafflar och låsningar", "Lyftstativ och kedjor", "Hydraulik och läckage", "Styrning", "Färd- och parkeringsbroms", "Signalhorn och belysning", "Förarskydd och bälte"]}, {"id": "1", "name": "Telflar", "questions": ["Krok och säkerhetsspärr", "Linor eller kedjor", "Manöverdon och märkning", "Nödstopp", "Lyftbroms", "Gränslägen", "Åkrörelser och bromsar", "Lyftområde och fria vägar"]}], "vehicles": [], "drivers": [], "order": ["cards", "faults", "fleet", "groups", "questions", "sheet", "drivers", "admins", "order", "settings"]}
 const sections={'Rapporter':['sheet'],'Uppföljning':['cards','faults'],'Fordonsinställningar':['fleet','groups','questions'],'Administration':['drivers','admins']}
-function hasHours(g){return g.hours??(g.id==='0'||/^truck$/i.test(g.name))}
+const forkliftSections=[{"id": "daily", "type": "daily", "title": "Daglig tillsyn", "visible": true, "questions": [{"text": "Oljenivå motor, växellåda och läckage", "visible": false}, {"text": "Kylvätskenivå och läckage", "visible": false}, {"text": "Hydraulsystem och läckage", "visible": true}, {"text": "Bränslesystem och läckage", "visible": false}, {"text": "Signalhorn, belysning och instrument", "visible": true}, {"text": "Styrfunktion, bromsar och säkerhetssignal", "visible": true}, {"text": "Däck, lufttryck (okulärt) och hjulskador", "visible": false}, {"text": "Lyft lastare/gafflar till topp", "visible": true}], "enabled": true}, {"id": "weekly", "type": "weekly", "title": "Veckokontroll", "visible": false, "questions": [{"text": "Kontrollera och rengör batteriet", "visible": false}, {"text": "Tvätta maskinen och smörj alla avsedda punkter efter avslutad tvätt", "visible": false}, {"text": "Eventuell bättringsmålning", "visible": false}], "enabled": false}, {"id": "equipment", "type": "equipment", "title": "Extrautrustning", "visible": true, "questions": [], "enabled": true}, {"id": "alcohol", "type": "alcohol", "title": "Alkolås", "visible": false, "questions": [], "enabled": false}, {"id": "vehicleStatus", "type": "vehicleStatus", "title": "Truckstatus", "visible": true, "questions": [{"text": "Lampor höger/vänster", "visible": true}, {"text": "Blinkers höger/vänster", "visible": true}, {"text": "Bromslampor", "visible": true}, {"text": "Reg.skyltsbelysning", "visible": true}], "enabled": true}, {"id": "service", "type": "service", "title": "Service, reparation och inspektion", "visible": false, "questions": [], "enabled": false}, {"id": "meter", "type": "meter", "title": "Mätarställning", "visible": true, "questions": [], "enabled": true}]
+function hasHours(g){return (g.hours??(g.id==='0'||/^truck(ar)?$/i.test(g.name)))&&!g.sections?.some(s=>s.type==='meter'&&!s.visible)}
+function activeSections(group){
+ return group.sections.filter(s=>s.enabled&&s.visible&&s.type!=='meter').map(s=>({title:s.title,type:s.type,questions:[...(s.type==='vehicleStatus'?['Fordonets status']:[]),...s.questions.filter(q=>q.visible).map(q=>q.text)]})).filter(s=>s.questions.length)
+}
+function configure(source){
+ const config=structuredClone(source)
+ for(const g of config.groups){
+  if(!g.sections){
+   const truck=g.id==='0'
+   g.sections=truck?structuredClone(forkliftSections):[]
+   if(!truck)g.sections.push({id:'daily',type:'daily',title:'Daglig tillsyn',enabled:true,visible:true,questions:g.questions.map(text=>({text,visible:true}))})
+  }
+  g.questions=activeSections(g).flatMap(s=>s.questions)
+ }
+ return config
+}
 function validHours(h){return Number.isFinite(h)&&h>=0&&h<=99999999&&Math.abs(h*100-Math.round(h*100))<0.00001}
 function validDay(day){return typeof day==='string'&&/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day&&day<=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'})}
 function validate(c){
@@ -14,7 +30,15 @@ function validate(c){
  const unique=xs=>Array.isArray(xs)&&xs.every(name)&&new Set(xs.map(x=>x.trim().toLowerCase())).size===xs.length
  check(c&&Array.isArray(c.groups)&&c.groups.length&&Array.isArray(c.vehicles)&&unique(c.drivers))
  for(const list of [c.groups,c.vehicles])check(unique(list.map(x=>x.name))&&unique(list.map(x=>x.id)))
- for(const g of c.groups)check(unique(g.questions)&&g.questions.length&&g.questions.length<=60)
+ for(const g of c.groups){
+  check(Array.isArray(g.sections)&&g.sections.length>0&&g.sections.length<=35&&unique(g.sections.map(s=>s.id)))
+  for(const s of g.sections){
+   check(typeof s.title==='string'&&s.title.trim()&&s.title.length<=200&&!/[\r\n]/.test(s.title)&&typeof s.enabled==='boolean'&&typeof s.visible==='boolean'&&Array.isArray(s.questions)&&s.questions.length<=80)
+   check(s.questions.every(q=>typeof q.text==='string'&&q.text.trim()&&q.text.length<=500&&!/[\r\n]/.test(q.text)&&typeof q.visible==='boolean'))
+  }
+  const questions=activeSections(g).flatMap(s=>s.questions)
+  check(questions.length>0&&questions.length<=200&&JSON.stringify(questions)===JSON.stringify(g.questions))
+ }
  for(const v of c.vehicles)check((v.model===undefined||typeof v.model==="string"&&v.model.length<=100)&&c.groups.some(g=>g.id===v.group))
  if(c.layout!==undefined){
   const exact=(list,base)=>unique(list)&&list.length===base.length&&base.every(x=>list.includes(x))
@@ -41,7 +65,23 @@ function makeCard(d,config,version,author){
   const group=config.groups.find(g=>g.id===d.group)
   check(group&&d.version===version,412)
   check([d.machine,d.driver].every(x=>typeof x==='string'&&x.trim()&&x.length<=100&&!/[\r\n]/.test(x)))
-  check(typeof d.note==='string'&&d.note.length<=3000&&Array.isArray(d.answers)&&d.answers.length===group.questions.length&&d.answers.every(v=>['OK','Fel'].includes(v)))
+  check(typeof d.note==='string'&&d.note.length<=3000&&Array.isArray(d.answers)&&d.answers.length===group.questions.length)
+  const blocks=activeSections(group)
+  let index=0
+  const lines=[]
+  for(const b of blocks){
+   const status=d.answers[index]
+   lines.push(b.title)
+   for(const [j,text] of b.questions.entries()){
+    const answer=d.answers[index++]
+    if(b.type==='vehicleStatus'&&j>0){
+     if(answer===null)continue
+     check(status==='Fel')
+    }
+    check(answer==='OK'||answer==='Fel')
+    lines.push(answer+' – '+text)
+   }
+  }
   const failed=d.answers.includes('Fel')
   check(!failed||d.note.trim())
   const vehicle=config.vehicles.find(v=>v.name.toLowerCase()===d.machine.trim().toLowerCase())
@@ -50,7 +90,8 @@ function makeCard(d,config,version,author){
   if(hasHours(group)&&config.schedule?.some(x=>x.date.slice(0,7)===d.day.slice(0,7)&&x.date<=d.day))check(hours!==null)
   check(hours===null||(hasHours(group)&&validHours(hours)&&validDay(d.day)))
   d.title=[d.day,group.name,d.machine,failed?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
-  d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...group.questions.map((q,i)=>d.answers[i]+' – '+q),'','Kommentar: '+d.note].join('\n')
+  check(JSON.stringify(d.questionOrder)===JSON.stringify(group.questions),412)
+  d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...lines,'','Kommentar: '+d.note].join('\n')
   if(hours!==null)d.body+='\nMaskintimmar: '+hours+' h'
   return {hours,vehicleId:vehicle?.id??null,machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+author,day:d.day,sender:d.sender}
 }
@@ -81,7 +122,7 @@ async function handle(r,env){
  if(action==='guestStart'||action==='guestSend'){
   check(!me&&await sql('SELECT id FROM users LIMIT 1').first(),403)
   const state=await sql('SELECT content,version FROM preferences WHERE id=1').first()
-  const config=state?JSON.parse(state.content):defaults
+  const config=configure(state?JSON.parse(state.content):defaults)
   const version=state?.version||0
   if(action==='guestStart'){
    const bucket='guest-rate:'+await digest((r.headers.get('CF-Connecting-IP')||'local')+Math.floor(now/60000))
@@ -89,7 +130,7 @@ async function handle(r,env){
    check(limit.n<=15,429)
    const ticket=random()
    await env.DB.batch([sql('DELETE FROM limits WHERE expires<?',now),sql('INSERT INTO limits VALUES(?,1,?)','once:'+ticket,now+7200000)])
-   return json({version,ticket,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,hours:hasHours(g)}))})
+   return json({version,ticket,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),hours:hasHours(g)}))})
   }
   check(typeof d.ticket==='string'&&/^[a-f0-9]{64}$/.test(d.ticket),400)
   d.sender='Gäst (ej inloggad)'
@@ -156,11 +197,12 @@ async function handle(r,env){
   return json({ok:true},'out')
  }
  const state=await sql('SELECT content,version FROM preferences WHERE id=1').first()
- const config=state?JSON.parse(state.content):defaults
+ const config=configure(state?JSON.parse(state.content):defaults)
  const version=state?.version||0
  const privileged=me.role!=='User'
  if(action==='config'){
   check(privileged,403)
+  check(d.config?.groups?.every(g=>Array.isArray(g.sections)),412)
   validate(d.config)
   check(me.role==='Superadmin'||(JSON.stringify(config.order)===JSON.stringify(d.config.order)&&JSON.stringify(config.layout)===JSON.stringify(d.config.layout)),403)
   check(d.version===version,412)

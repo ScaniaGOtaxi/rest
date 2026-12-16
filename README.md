@@ -34,3 +34,9 @@ Truck har maskintimmar som standard. Använd Fordonsgrupper för att ändra dett
 Månadsförändringen använder sista avläsningen i två intilliggande månader. Saknade eller sjunkande värden markeras. Inskickade kort, statistik och export följer kontots läsrättigheter. Separata mätarrapporter visas i kalkylarket men räknas inte som daglig kontroll. Gröna kort visar registrerade kontroller även när fel finns. Felstatus gäller hela kontrollkortet.
 
 Gränssnittet för uppföljning och Excel-exporten har anpassats från QFSV. Appen läser och skriver enbart sin egen D1-databas. Manifestet möjliggör installation där webbläsaren erbjuder det. Internet krävs.
+
+## Sektioner och frågor
+
+Kontrollfrågor använder QFSV:s redigerare anpassad för QFSR. Truckgruppens startvärden kommer från en fristående kopia av gruppen Truckar (forklift). Inga uppgifter synkroniseras. Pilknappar ändrar ordningen inom en sektion eller mellan sektioner. Spara per fordonsgrupp. Visa styr synlighet, Fordonsgrupper styr aktivering. När en förare skickar ett kort valideras frågornas ordning mot servern.
+
+Truckstatus har ett obligatoriskt statussvar. Vid Fel visas valfria belysningspunkter och en kommentar krävs. Mätarställning avser maskintimmar. QFSR:s extrautrustning hanteras med egna frågesektioner. Granska aktiva frågor mot lokala rutiner innan användning.
