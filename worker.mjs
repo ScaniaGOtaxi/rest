@@ -123,6 +123,7 @@ function makeCard(d,config,version,author){
   }
   check(!failed||d.note.trim())
   const vehicle=config.vehicles.find(v=>v.name.toLowerCase()===d.machine.trim().toLowerCase())
+  if(d.objectId)check(vehicle&&vehicle.id===d.objectId,412)
   check(!vehicle||vehicle.group===group.id&&(!vehicle.status||vehicle.status==='active'))
   const hours=d.hours??null
   const meterUnit=effectiveUnit(group,vehicle)
@@ -160,7 +161,7 @@ async function handle(r,env){
  const token=await digest((r.headers.get('Cookie')||'').match(/(?:^|; *)__Host-qfsr=([a-f0-9]{64})/)?.[1]||'')
  const me=await sql('SELECT id,name,role FROM users u JOIN sessions s ON u.id=s.uid AND u.rev=s.rev WHERE s.token=? AND s.expires>?',token,now).first()
  if(!me&&action==='status')return json({setup:!(await sql('SELECT id FROM users LIMIT 1').first())})
- if(action==='guestStart'||action==='guestSend'){
+ if(action==='guestStart'||action==='guestSend'||action==='guestImage'){
   check(!me&&await sql('SELECT id FROM users LIMIT 1').first(),403)
   const state=await sql('SELECT content,version FROM preferences WHERE id=1').first()
   const config=configure(state?JSON.parse(state.content):defaults)
@@ -171,9 +172,19 @@ async function handle(r,env){
    check(limit.n<=15,429)
    const ticket=random()
    await env.DB.batch([sql('DELETE FROM limits WHERE expires<?',now),sql('INSERT INTO limits VALUES(?,1,?)','once:'+ticket,now+7200000)])
-   return json({version,ticket,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),roadForm:!!g.roadForm,mixedUnits:config.vehicles.some(v=>v.group===g.id&&(!v.status||v.status==='active')&&effectiveUnit(g,v)!==effectiveUnit(g)),hours:hasHours(g),meterUnit:unitOf(g)}))})
+   const photos=new Set((await sql('SELECT id FROM photos').all()).results.map(p=>p.id))
+   const vehicles=config.vehicles.filter(v=>!v.status||v.status==='active').map(v=>({
+    id:v.id,group:v.group,model:v.model,name:v.name,picture:v.picture,unit:v.unit,hasPhoto:photos.has(v.id)
+   }))
+   return json({version,ticket,vehicles,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),roadForm:!!g.roadForm,mixedUnits:config.vehicles.some(v=>v.group===g.id&&(!v.status||v.status==='active')&&effectiveUnit(g,v)!==effectiveUnit(g)),hours:hasHours(g),meterUnit:unitOf(g)}))})
   }
   check(typeof d.ticket==='string'&&/^[a-f0-9]{64}$/.test(d.ticket),400)
+  if(action==='guestImage'){
+   check(await sql('SELECT 1 FROM limits WHERE bucket=? AND expires>?','once:'+d.ticket,now).first(),410)
+   check(config.vehicles.some(v=>v.id===d.id&&(!v.status||v.status==='active')),404)
+   const photo=await sql('SELECT image FROM photos WHERE id=?',d.id).first()
+   return json({image:photo?.image||''})
+  }
   d.sender='Gäst (ej inloggad)'
   const card=makeCard(d,config,version,d.sender)
   const bucket='once:'+d.ticket
