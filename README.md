@@ -19,3 +19,7 @@ Kör `node test.mjs` med Node.js 24 för att testa behörigheter och lösenordsb
 - Fel följs upp per kontrollkort. Markera kortet som åtgärdat först när alla fel har hanterats. Historiken finns kvar under Alla.
 - Rapportkalkylarket kan filtreras och exporteras som semikolonseparerad CSV. Ingen extern delning sker.
 - migration.sql har körts på qfsr-rest. Den lägger till register, fordonsbilder och åtgärder. Tidigare kontrollkort ligger kvar.
+
+## Gästkontroll
+
+Utan inloggning visas gruppnamn och kontrollfrågor. Föraren skriver sitt namn och maskin-ID manuellt. Uppgifterna är självrapporterade. En gäst får ett kort per start, giltigt i två timmar. Efter inskickning kan ett nytt kort påbörjas. Gäster ser inga sparade rapporter eller register. Konton och behörigheter gäller som tidigare vid inloggning.

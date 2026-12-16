@@ -19,6 +19,20 @@ async function hash(password,salt){
 }
 const check=(ok,status=400)=>{if(!ok)throw new Response(null,{status})}
 const json=(value,cookie)=>Response.json(value,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':'__Host-qfsr='+cookie+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=28800'}:{})}})
+function makeCard(d,config,version,author){
+  check(/^\d{4}-\d\d-\d\d$/.test(d.day)&&new Date(d.day).toISOString().slice(0,10)===d.day)
+  const group=config.groups.find(g=>g.id===d.group)
+  check(group&&d.version===version,412)
+  check([d.machine,d.driver].every(x=>typeof x==='string'&&x.trim()&&x.length<=100&&!/[\r\n]/.test(x)))
+  check(typeof d.note==='string'&&d.note.length<=3000&&Array.isArray(d.answers)&&d.answers.length===group.questions.length&&d.answers.every(v=>['OK','Fel'].includes(v)))
+  const failed=d.answers.includes('Fel')
+  check(!failed||d.note.trim())
+  const vehicle=config.vehicles.find(v=>v.name.toLowerCase()===d.machine.trim().toLowerCase())
+  check(!vehicle||vehicle.group===group.id)
+  d.title=[d.day,group.name,d.machine,failed?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
+  d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...group.questions.map((q,i)=>d.answers[i]+' – '+q),'','Kommentar: '+d.note].join('\n')
+  return {machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+author,day:d.day,sender:d.sender}
+}
 async function handle(r,env){
  const url=new URL(r.url),path=url.pathname
  if(['/', '/kontroll.html','/index.html'].includes(path)){
@@ -37,6 +51,30 @@ async function handle(r,env){
  const token=await digest((r.headers.get('Cookie')||'').match(/(?:^|; *)__Host-qfsr=([a-f0-9]{64})/)?.[1]||'')
  const me=await sql('SELECT id,name,role FROM users u JOIN sessions s ON u.id=s.uid AND u.rev=s.rev WHERE s.token=? AND s.expires>?',token,now).first()
  if(!me&&action==='status')return json({setup:!(await sql('SELECT id FROM users LIMIT 1').first())})
+ if(action==='guestStart'||action==='guestSend'){
+  check(!me&&await sql('SELECT id FROM users LIMIT 1').first(),403)
+  const state=await sql('SELECT content,version FROM preferences WHERE id=1').first()
+  const config=state?JSON.parse(state.content):defaults
+  const version=state?.version||0
+  if(action==='guestStart'){
+   const bucket='guest-rate:'+await digest((r.headers.get('CF-Connecting-IP')||'local')+Math.floor(now/60000))
+   const limit=await sql('INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET n=n+1 RETURNING n',bucket,now+60000).first()
+   check(limit.n<=15,429)
+   const ticket=random()
+   await env.DB.batch([sql('DELETE FROM limits WHERE expires<?',now),sql('INSERT INTO limits VALUES(?,1,?)','once:'+ticket,now+7200000)])
+   return json({version,ticket,groups:config.groups.map(({id,name,questions})=>({id,name,questions}))})
+  }
+  check(typeof d.ticket==='string'&&/^[a-f0-9]{64}$/.test(d.ticket),400)
+  d.sender='Gäst (ej inloggad)'
+  const card=makeCard(d,config,version,d.sender)
+  const bucket='once:'+d.ticket
+  const result=await env.DB.batch([
+   sql('INSERT INTO reports(uid,card) SELECT 0,? FROM limits WHERE bucket=? AND expires>?',JSON.stringify(card),bucket,now),
+   sql('DELETE FROM limits WHERE bucket=?',bucket)
+  ])
+  check((result[0].meta?.changes??result[0].changes)===1,410)
+  return json({ok:true})
+ }
  if(['setup','login','create'].includes(action)){
   const name=d.name?.trim()
   check(name&&name.length<=60&&!/[\r\n]/.test(name)&&typeof d.password==='string'&&d.password.length>=10&&d.password.length<=256)
@@ -130,20 +168,9 @@ async function handle(r,env){
   check(['User','Admin','Superadmin'].includes(d.role))
   await sql('UPDATE users SET role=?,rev=rev+1 WHERE id=?',d.role,d.id).run()
  }else if(action==='save'){
-  check(/^\d{4}-\d\d-\d\d$/.test(d.day)&&new Date(d.day).toISOString().slice(0,10)===d.day)
   check(me.role!=='User'||me.name===d.sender,403)
   check(await sql('SELECT id FROM users WHERE name=?',d.sender).first())
-  const group=config.groups.find(g=>g.id===d.group)
-  check(group&&d.version===version,412)
-  check([d.machine,d.driver].every(x=>typeof x==='string'&&x.trim()&&x.length<=100&&!/[\r\n]/.test(x)))
-  check(typeof d.note==='string'&&d.note.length<=3000&&Array.isArray(d.answers)&&d.answers.length===group.questions.length&&d.answers.every(v=>['OK','Fel'].includes(v)))
-  const failed=d.answers.includes('Fel')
-  check(!failed||d.note.trim())
-  const vehicle=config.vehicles.find(v=>v.name.toLowerCase()===d.machine.trim().toLowerCase())
-  check(!vehicle||vehicle.group===group.id)
-  d.title=[d.day,group.name,d.machine,failed?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
-  d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...group.questions.map((q,i)=>d.answers[i]+' – '+q),'','Kommentar: '+d.note].join('\n')
-  const card={machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+me.name,day:d.day,sender:d.sender}
+  const card=makeCard(d,config,version,me.name)
   await sql('INSERT INTO reports(uid,card) VALUES(?,?)',me.id,JSON.stringify(card)).run()
  }else check(['status','role','create'].includes(action),404)
  const own=me.role==='User'
