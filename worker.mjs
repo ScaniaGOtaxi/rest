@@ -107,7 +107,7 @@ function makeCard(d,config,version,author){
 }
 async function handle(r,env){
  const url=new URL(r.url),path=url.pathname
- if(path==='/manifest.webmanifest')return Response.json({name:'QFSR Restprodukter',short_name:'QFSR',start_url:'/',display:'standalone',theme_color:'#142d53',background_color:'#f2f5f6',icons:[{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]},{headers:{'Content-Type':'application/manifest+json'}})
+ if(path==='/manifest.webmanifest')return Response.json({name:'QFSR Restprodukter',short_name:'QFSR',start_url:'/',display:'standalone',theme_color:'#242c37',background_color:'#ff8c32',icons:[{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]},{headers:{'Content-Type':'application/manifest+json'}})
  if(path==='/icon.svg'){
   const brand=await env.DB.prepare('SELECT logo FROM branding WHERE id=1').first()
   const img=brand?.logo||html.match(/data:image\/webp;base64,[A-Za-z0-9+/=]+/)[0]

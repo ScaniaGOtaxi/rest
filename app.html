@@ -1,4 +1,4 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#142d53"><meta name="apple-mobile-web-app-capable" content="yes"><title>QFSR Restprodukter · Daglig kontroll</title><style>
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#242c37"><meta name="apple-mobile-web-app-capable" content="yes"><title>QFSR Restprodukter · Daglig kontroll</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#122d3a;font:16px/1.45 system-ui}header{background:#102e3d;color:white}nav,main{max-width:800px;margin:auto;padding:20px}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}nav b{font-size:20px}nav b:first-letter{color:#ffcb54}select,button,input,textarea{font:inherit;border:1px solid #c7d3d9;border-radius:10px;padding:12px;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}nav button,.primary{background:#ffcb54;color:#102e3d;border:0}h1{letter-spacing:-1px;margin:12px 0 18px}section,details{background:white;border:1px solid #dae3e7;padding:20px;border-radius:16px;margin:16px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.type{display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px}.type[aria-pressed=true]{background:#153e50;color:white;border-color:#153e50}svg{width:46px;height:40px;fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}label{display:block;font-weight:600;margin-top:16px}input,textarea,.primary,progress{width:100%;margin-top:6px}progress{accent-color:#008574;height:12px}.row{padding:16px 0;border-bottom:1px solid #e1e8eb}.row button{min-width:72px;margin-left:6px}.row div{white-space:nowrap}button.ok[aria-pressed=true]{background:#006c58;color:white}button.bad[aria-pressed=true]{background:#ab302c;color:white}small,p{color:#49616d}aside{background:#fff1cd;padding:14px;border-radius:10px;margin-top:14px}summary{cursor:pointer;font-weight:bold}details{overflow-wrap:anywhere}#notice{color:#006c58;font-weight:bold}@media(max-width:570px){main,nav{padding:14px}section{padding:14px}.grid.fields{display:block}.row{display:block}.row div{display:flex;gap:8px;margin-top:10px}.row button{margin:0;flex:1}.type{flex-direction:column;gap:3px}h1{font-size:27px}}@media print{nav,button,details:not([open]){display:none}}
 
 body{background:#eff3f9;color:#142747}header{background:#102342;border-bottom:4px solid #ff9138}
@@ -199,25 +199,46 @@ header #account button:hover{border-color:#ff9138}
 .driver-manager details{padding:0;border:none;box-shadow:none;font-size:13px}
 .driver-manager summary{font-weight:400}
 @media(max-width:550px){.driver-row strong{width:100%}.driver-manager button{min-height:42px}}
-#startup-intro{position:fixed;inset:0;z-index:2147482999;display:grid;place-items:center;background:#041e42;color:white;text-align:center;font:14px/1.2 Arial,sans-serif;--size:min(280px,72vw,42dvh);--accent:#87afe8}
+#startup-intro{position:fixed;inset:0;z-index:2147482999;display:grid;place-items:center;background:var(--orange);color:var(--coal);text-align:center;font:14px/1.2 Arial,sans-serif;--size:min(280px,72vw,42dvh);--accent:var(--coal)}
 #startup-intro[hidden]{display:none}
 .startup-machine{position:relative;width:var(--size);height:var(--size)}
 .startup-machine svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:5}
 .startup-machine img{position:absolute;inset:8%;width:84%;height:84%;background:#000;object-fit:contain;padding:12px;border-radius:50%;box-shadow:0 8px 30px rgb(0 0 0 / .2)}
-.startup-name,.startup-caption{position:absolute;left:0;right:0;color:#bacde8}
+.startup-name,.startup-caption{position:absolute;left:0;right:0;color:var(--coal)}
 .startup-name{bottom:calc(50% + var(--size)/2 + 30px);letter-spacing:3px;font-size:11px}
-.startup-name strong{display:block;color:white;font-size:42px;letter-spacing:6px;margin-bottom:6px}
+.startup-name strong{display:block;color:var(--coal);font-size:42px;letter-spacing:6px;margin-bottom:6px}
 .startup-caption{top:calc(50% + var(--size)/2 + 20px);font-size:13px}
 #startup-percent{display:block;font-size:28px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;margin-bottom:12px}
 @media(max-width:520px){.startup-name strong{font-size:34px}.startup-machine img{padding:8px}}
 @media(max-height:520px){#startup-intro{--size:min(220px,58vw,40dvh)}.startup-name{bottom:calc(50% + var(--size)/2 + 18px);font-size:9px}.startup-name strong{font-size:26px}.startup-caption{top:calc(50% + var(--size)/2 + 10px);font-size:11px}#startup-percent{font-size:23px;margin-bottom:5px}}
 @media print{#startup-intro{display:none}}
+
+:root{--orange:#ff8c32;--coal:#242c37;--grey:#4e5e75;--pale:#edeff3}
+header{border-bottom-color:var(--orange)}
+body button:where(:not(.vehicles button)){background:var(--pale);color:var(--coal);border-color:#b4becd}
+nav button,header #account button,#toggle,button.primary,.fleetPage button.navy,.overview button.navy,.driver-manager form button{
+ background:var(--grey);color:white;border-color:var(--grey)
+}
+#adminNav button{background:var(--pale);color:var(--coal)}
+#adminNav button:hover{background:#e0e5eb}
+#adminNav button[aria-current],.overview button[aria-pressed=true]:not(.bad,.ok),button.type[aria-pressed=true]{
+ background:var(--coal);color:white;border-color:var(--coal);box-shadow:inset 0 -4px var(--orange)
+}
+#mobileNav{border-left-color:var(--orange)}
+.type[aria-pressed=true] svg{color:var(--orange)}
+progress,.orderGroup input,.section-editor .toggle input,.sectionSwitches input,input[type=checkbox],input[type=radio]{accent-color:var(--orange)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+@media(hover:hover){
+ body button:enabled:hover:not(.vehicles button){box-shadow:inset 0 -3px var(--orange)}
+ header #account button:hover{border-color:var(--orange)}
+}
+::selection{background:var(--orange);color:var(--coal)}
 </style><body>
 <div id="startup-intro" hidden>
  <div class="startup-name"><strong>QFSR</strong>RESTPRODUKTER</div>
  <div class="startup-machine" role="progressbar" aria-label="Startar kontrollkortet" aria-valuenow="0">
   <svg viewBox="0 0 240 240" aria-hidden="true">
-   <circle cx="120" cy="120" r="112" stroke="white" opacity=".15"/>
+   <circle cx="120" cy="120" r="112" stroke="white" opacity=".55"/>
    <circle id="startup-ring" cx="120" cy="120" r="112" pathLength="100" stroke="var(--accent)" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="100"/>
   </svg>
   <img alt="QFSR Restprodukter">
