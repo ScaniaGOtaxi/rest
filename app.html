@@ -107,7 +107,7 @@ header #account button:hover{border-color:#ff9138}
 .vehicles span,.vehicles strong{display:block;margin:0 0 3px}
 .vehicles button:not(:first-child){align-self:flex-start;border:1px solid currentColor;font-size:12px;font-weight:500;padding:6px;margin-top:10px}
 .alertBadge{background:#fff1f3;color:#ca0028}.workBadge{background:#e9f4ff;color:#075baa}
-.dayReports{width:min(650px,95vw)}
+.reportDetail pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .exportTools{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
 .exportTools h2{margin-right:auto;align-self:center}
 .exportTools label{width:min(310px,100%)}
@@ -448,12 +448,20 @@ function showHistory(){
    if(values.some(([k])=>k===old))select.value=old
   }
  }
- function showReports(selected,title){
-  const dlg=add('dialog','',root);dlg.className='dayReports'
-  add('button','Stäng',dlg,()=>dlg.close());add('h2',title,dlg)
-  for(const c of selected){add('pre',c.body,dlg);add('strong',statusOf(c),dlg)
-   for(const a of actions.filter(a=>a.report===c.id))add('p',a.author+' · '+a.note,dlg)}
-  dlg.onclose=()=>dlg.remove();dlg.showModal()
+ function showReport(c){
+  const origin=document.activeElement,top=scrollY
+  root.hidden=true
+  const detail=add('div','');detail.className='reportDetail'
+  const back=add('button','← Tillbaka',detail,()=>{
+   detail.remove();root.hidden=false
+   origin?.focus({preventScroll:true});scrollTo(0,top)
+  })
+  const box=add('section','',detail)
+  add('h1',c.machine+' · '+statusOf(c),box)
+  add('p',c.day+' · '+c.group+' · '+c.driver,box)
+  add('pre',c.body,box)
+  for(const a of actions.filter(a=>a.report===c.id))add('p',a.created+' · '+a.author+' · '+a.status+' · '+a.note,box)
+  back.focus({preventScroll:true});scrollTo(0,0)
  }
  function days(){
   container.replaceChildren()
@@ -488,13 +496,17 @@ function showHistory(){
     if(remaining&&records.length)continue
     const hits=records.filter(c=>matching.has(c.id))
     const el=add('div','',tiles);el.className=hits.length?'complete':!records.length&&date===now?'missing':'unknown'
-    const content=records.length?add('button','',el,()=>showReports(hits.length?hits:records,v.name+' · '+date)):add('div','',el)
+    const reportsForDay=hits.length?hits:records
+    const content=reportsForDay.length===1?add('button','',el,()=>showReport(reportsForDay[0])):add('div','',el)
     add('strong',v.model||v.name,content);add('span',v.model?v.name:v.group,content)
     add('span',hits.length?'✓ Kontrollerad':records.length?'Kontroll utanför urvalet':date===now?'Ej kontrollerad':'Ingen registrerad kontroll',content)
+    if(reportsForDay.length>1)reportsForDay.forEach((card,index)=>{
+     add('button','Visa rapport '+(index+1),el,()=>showReport(card))
+    })
     const issues=active.get(key)
     if(issues){
      const count=issues.reduce((n,c)=>n+Math.max(1,c.body.split('\n').filter(l=>l.startsWith('Fel – ')).length),0),open=issues.some(c=>statusOf(c)==='Öppet')
-     const badge=add('button','● '+count+(open?(count===1?' öppet fel':' öppna fel'):' pågår'),el,()=>showReports(issues,v.name+' · Kvarstående fel'))
+     const badge=add('button','● '+count+(open?(count===1?' öppet fel':' öppna fel'):' pågår'),el,()=>{mark('faults',true);faults(key)})
      badge.className=open?'alertBadge':'workBadge'
     }
    }
@@ -1246,13 +1258,18 @@ function fleet(){
  totals();cfg.vehicles.forEach(card)
 }
 function statusOf(c){return c.meterOnly?'Avläst':c.failed?(actions.find(x=>x.report===c.id)?.status||'Öppet'):'Inga fel'}
-function faults(){
+function faults(vehicleKey){
  const box=panel('Fel & åtgärder')
+ if(vehicleKey){
+  add('button','← Tillbaka',box,()=>navigate('cards'))
+  add('h2',overviewFleet().get(vehicleKey)?.name||'Valt fordon',box)
+  add('button','Visa alla fordon',box,()=>faults())
+ }
  const filter=pick(box,'Status',['Ej avslutade','Alla','Öppet','Pågår','Åtgärdat'].map(x=>[x,x]))
  const container=add('div','')
  function render(){
   container.replaceChildren()
-  const rows=cards.filter(c=>c.failed&&(filter.value==='Alla'||(filter.value==='Ej avslutade'?statusOf(c)!=='Åtgärdat':statusOf(c)===filter.value)))
+  const rows=cards.filter(c=>(!vehicleKey||machineKey(c)===vehicleKey)&&c.failed&&(filter.value==='Alla'||(filter.value==='Ej avslutade'?statusOf(c)!=='Åtgärdat':statusOf(c)===filter.value)))
   add('p',rows.length+' kontrollkort med fel',container)
   for(const c of rows){
    const row=add('section','',container)
