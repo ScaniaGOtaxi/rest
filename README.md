@@ -23,3 +23,6 @@ Kör `node test.mjs` med Node.js 24 för att testa behörigheter och lösenordsb
 ## Gästkontroll
 
 Utan inloggning visas gruppnamn och kontrollfrågor. Föraren skriver sitt namn och maskin-ID manuellt. Uppgifterna är självrapporterade. En gäst får ett kort per start, giltigt i två timmar. Efter inskickning kan ett nytt kort påbörjas. Gäster ser inga sparade rapporter eller register. Konton och behörigheter gäller som tidigare vid inloggning.
+
+## Menyer
+Efter inloggning öppnas Rapportkalkylark som standard. Kontrollkort visar inskickade kontroller. Förarnas kontrollkort öppnar formuläret. Superadmin kan under Menyordning flytta grupper och menyval och dölja flikar separat för dator och mobil. Dolda flikar kan nås via direktlänk med rätt behörighet. Inställningar för logotypen finns i sidhuvudet.

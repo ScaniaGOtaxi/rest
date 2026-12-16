@@ -90,3 +90,16 @@ const latest=(await call('status')).cards[0]
 assert.equal(latest.sender,'Gäst (ej inloggad)')
 assert.equal(latest.driver,'Förare')
 console.log('Guest OK')
+const items={'Rapporter':['sheet'],'Uppföljning':['cards','faults'],'Fordonsinställningar':['fleet','groups','questions'],'Administration':['drivers','admins']}
+const desktop={groups:Object.keys(items),items,hidden:[]}
+const mobile=structuredClone(desktop)
+mobile.groups.reverse()
+mobile.hidden.push('faults')
+const layout={desktop,mobile}
+const prefs=(await call('status')).config
+await call('config',{actor:2,config:{...prefs,layout},version:2},403)
+await call('login',{name:'A',password:next})
+await call('config',{actor:1,config:{...prefs,layout:{desktop}},version:2},400)
+await call('config',{actor:1,config:{...prefs,layout},version:2})
+assert.deepEqual((await call('status')).config.layout,layout)
+console.log('Menu OK')

@@ -1,5 +1,6 @@
 import html from './page.mjs'
 const defaults={"groups": [{"id": "0", "name": "Truck", "questions": ["Däck och hjul", "Gafflar och låsningar", "Lyftstativ och kedjor", "Hydraulik och läckage", "Styrning", "Färd- och parkeringsbroms", "Signalhorn och belysning", "Förarskydd och bälte"]}, {"id": "1", "name": "Telflar", "questions": ["Krok och säkerhetsspärr", "Linor eller kedjor", "Manöverdon och märkning", "Nödstopp", "Lyftbroms", "Gränslägen", "Åkrörelser och bromsar", "Lyftområde och fria vägar"]}], "vehicles": [], "drivers": [], "order": ["cards", "faults", "fleet", "groups", "questions", "sheet", "drivers", "admins", "order", "settings"]}
+const sections={'Rapporter':['sheet'],'Uppföljning':['cards','faults'],'Fordonsinställningar':['fleet','groups','questions'],'Administration':['drivers','admins']}
 function validate(c){
  const name=x=>typeof x==='string'&&x.trim()&&x.length<=100&&!/[\r\n]/.test(x)
  const unique=xs=>Array.isArray(xs)&&xs.every(name)&&new Set(xs.map(x=>x.trim().toLowerCase())).size===xs.length
@@ -7,6 +8,14 @@ function validate(c){
  for(const list of [c.groups,c.vehicles])check(unique(list.map(x=>x.name))&&unique(list.map(x=>x.id)))
  for(const g of c.groups)check(unique(g.questions)&&g.questions.length&&g.questions.length<=60)
  for(const v of c.vehicles)check(c.groups.some(g=>g.id===v.group))
+ if(c.layout!==undefined){
+  const exact=(list,base)=>unique(list)&&list.length===base.length&&base.every(x=>list.includes(x))
+  check(c.layout&&exact(Object.keys(c.layout),['desktop','mobile']))
+  for(const v of Object.values(c.layout)){
+   check(v&&exact(v.groups,Object.keys(sections))&&v.items&&unique(v.hidden)&&v.hidden.every(k=>Object.values(sections).flat().includes(k)))
+   for(const [title,keys] of Object.entries(sections))check(exact(v.items[title],keys))
+  }
+ }
  check(unique(c.order)&&c.order.length===defaults.order.length&&defaults.order.every(k=>c.order.includes(k)))
 }
 const enc=new TextEncoder()
@@ -135,7 +144,7 @@ async function handle(r,env){
  if(action==='config'){
   check(privileged,403)
   validate(d.config)
-  check(me.role==='Superadmin'||JSON.stringify(config.order)===JSON.stringify(d.config.order),403)
+  check(me.role==='Superadmin'||(JSON.stringify(config.order)===JSON.stringify(d.config.order)&&JSON.stringify(config.layout)===JSON.stringify(d.config.layout)),403)
   check(d.version===version,412)
   const changed=await sql('INSERT INTO preferences(id,content,version) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET content=excluded.content,version=version+1 WHERE version=? RETURNING version',JSON.stringify(d.config),version).first()
   check(changed,412)
