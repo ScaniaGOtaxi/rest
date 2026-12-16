@@ -1,6 +1,6 @@
 # QFSR Restprodukter
 
-Daglig kontroll av truckar och traverser. [Öppna appen](https://rest.qfsv.workers.dev).
+Daglig kontroll av truckar och telflar. [Öppna appen](https://rest.qfsv.workers.dev).
 
 Kontrollpunkterna är exempel. Stäm av mot maskinernas manualer och era rutiner innan drift. Appen skickar inga automatiska felanmälningar.
 
