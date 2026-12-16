@@ -429,7 +429,7 @@ function showHistory(){
    }
   }
   function showDay(date,parent){
-   const fleet=new Map(cfg.vehicles.filter(active).map(v=>[v.id,{name:v.name,model:v.model,group:cfg.groups.find(g=>g.id===v.group)?.name}]))
+   const fleet=new Map(cfg.vehicles.filter(isActiveVehicle).map(v=>[v.id,{name:v.name,model:v.model,group:cfg.groups.find(g=>g.id===v.group)?.name}]))
    const day=reports.get(date)||new Map()
    for(const [key,items] of day)if(!fleet.has(key))fleet.set(key,{name:items[0].machine,group:items[0].group})
    const selected=[...fleet].filter(([key])=>!selection.vehicle||key===selection.vehicle)
@@ -810,7 +810,7 @@ function selectGroup(){
  if($('hourLabel').hidden)$('hours').value=''
  syncHours()
  $('group').value=type
- const vehicles=cfg.vehicles.filter(v=>active(v)&&v.group===cfg.groups[type].id)
+ const vehicles=cfg.vehicles.filter(v=>isActiveVehicle(v)&&v.group===cfg.groups[type].id)
  $('vehicle').replaceChildren(new Option('Ange maskin-ID manuellt',''),...vehicles.map(v=>new Option(v.model?v.model+' · '+v.name:v.name,v.id)))
  $('vehicle').value=vehicles.find(v=>v.name===$('machine').value)?.id||''
  $('machine').readOnly=!!$('vehicle').value
@@ -1030,7 +1030,7 @@ async function resize(file){
 const pictures=/*MODELS*/{}
 const pictureNames={telfer:'Telfer',linde:'Linde',kalmar:'Kalmar',hako:'Hako Citymaster',newholland:'New Holland',valtra:'Valtra',jcb:'JCB 427',volvo60:'Volvo L60H',volvo70:'Volvo L70H',crafter:'VW Crafter',scania:'Scania G500',buzz:'VW ID Buzz'}
 const vehicleStates={active:'Aktivt',hidden:'Dolt','handed-over':'Överlämnat'}
-function active(v){return !v.status||v.status==='active'}
+function isActiveVehicle(v){return !v.status||v.status==='active'}
 function standardImage(v){
  const text=norm((v.model||'')+' '+v.name).replaceAll(' ','')
  const match=Object.keys(pictures).find(k=>text.includes(k))
@@ -1325,7 +1325,7 @@ function meter(){
  const box=panel('Mätarrapportering')
  scheduleEditor()
  add('p','Registrera aktuell mätarställning i timmar. En separat avläsning räknas inte som en daglig kontroll.',box)
- const fleet=cfg.vehicles.filter(v=>active(v)&&v.unit!=='none'&&hasHours(cfg.groups.find(g=>g.id===v.group)))
+ const fleet=cfg.vehicles.filter(v=>isActiveVehicle(v)&&v.unit!=='none'&&hasHours(cfg.groups.find(g=>g.id===v.group)))
  if(!fleet.length){add('p','Lägg till ett fordon i en grupp med maskintimmar för att registrera avläsningar.',box);return}
  const form=add('form','',box)
  const grid=add('div','',form);grid.className='grid fields'
