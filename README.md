@@ -25,4 +25,12 @@ Kör `node test.mjs` med Node.js 24 för att testa behörigheter och lösenordsb
 Utan inloggning visas gruppnamn och kontrollfrågor. Föraren skriver sitt namn och maskin-ID manuellt. Uppgifterna är självrapporterade. En gäst får ett kort per start, giltigt i två timmar. Efter inskickning kan ett nytt kort påbörjas. Gäster ser inga sparade rapporter eller register. Konton och behörigheter gäller som tidigare vid inloggning.
 
 ## Menyer
-Efter inloggning öppnas Rapportkalkylark som standard. Kontrollkort visar inskickade kontroller. Förarnas kontrollkort öppnar formuläret. Superadmin kan under Menyordning flytta grupper och menyval och dölja flikar separat för dator och mobil. Dolda flikar kan nås via direktlänk med rätt behörighet. Inställningar för logotypen finns i sidhuvudet.
+Efter inloggning öppnas Kontrollkort som standard. Kontrollkort visar inskickade kontroller. Förarnas kontrollkort öppnar formuläret. Superadmin kan under Menyordning flytta grupper och menyval och dölja flikar separat för dator och mobil. Dolda flikar kan nås via direktlänk med rätt behörighet. Inställningar för logotypen finns i sidhuvudet.
+
+## Maskintimmar och översikt
+
+Truck har maskintimmar som standard. Använd Fordonsgrupper för att ändra detta. Ett timvärde är en avläsning av en löpande räknare. Lämna tomt om värdet saknas. Under Mätarrapportering kan arbetsledningen lägga in separata avläsningar, bevaka saknade värden och ange sista arbetsdag. Datumet gör avläsning obligatorisk på kontrollkort från och med den dagen till månadens slut. Ingen extern avisering sker.
+
+Månadsförändringen använder sista avläsningen i två intilliggande månader. Saknade eller sjunkande värden markeras. Inskickade kort, statistik och export följer kontots läsrättigheter. Separata mätarrapporter visas i kalkylarket men räknas inte som daglig kontroll. Gröna kort visar registrerade kontroller även när fel finns. Felstatus gäller hela kontrollkortet.
+
+Gränssnittet för uppföljning och Excel-exporten har anpassats från QFSV. Appen läser och skriver enbart sin egen D1-databas. Manifestet möjliggör installation där webbläsaren erbjuder det. Internet krävs.

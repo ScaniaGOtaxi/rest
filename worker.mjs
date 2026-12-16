@@ -1,19 +1,27 @@
 import html from './page.mjs'
 const defaults={"groups": [{"id": "0", "name": "Truck", "questions": ["Däck och hjul", "Gafflar och låsningar", "Lyftstativ och kedjor", "Hydraulik och läckage", "Styrning", "Färd- och parkeringsbroms", "Signalhorn och belysning", "Förarskydd och bälte"]}, {"id": "1", "name": "Telflar", "questions": ["Krok och säkerhetsspärr", "Linor eller kedjor", "Manöverdon och märkning", "Nödstopp", "Lyftbroms", "Gränslägen", "Åkrörelser och bromsar", "Lyftområde och fria vägar"]}], "vehicles": [], "drivers": [], "order": ["cards", "faults", "fleet", "groups", "questions", "sheet", "drivers", "admins", "order", "settings"]}
 const sections={'Rapporter':['sheet'],'Uppföljning':['cards','faults'],'Fordonsinställningar':['fleet','groups','questions'],'Administration':['drivers','admins']}
+function hasHours(g){return g.hours??(g.id==='0'||/^truck$/i.test(g.name))}
+function validHours(h){return Number.isFinite(h)&&h>=0&&h<=99999999&&Math.abs(h*100-Math.round(h*100))<0.00001}
+function validDay(day){return typeof day==='string'&&/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day&&day<=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'})}
 function validate(c){
+ if(c.schedule!==undefined){
+  check(Array.isArray(c.schedule)&&c.schedule.length<=120&&c.schedule.every(r=>typeof r.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&Number.isFinite(Date.parse(r.date))&&new Date(r.date).toISOString().slice(0,10)===r.date&&typeof r.note==='string'&&r.note.length<=300))
+  check(new Set(c.schedule.map(r=>r.date.slice(0,7))).size===c.schedule.length)
+ }
+ check(Array.isArray(c.groups)&&c.groups.every(g=>g.hours===undefined||typeof g.hours==='boolean'))
  const name=x=>typeof x==='string'&&x.trim()&&x.length<=100&&!/[\r\n]/.test(x)
  const unique=xs=>Array.isArray(xs)&&xs.every(name)&&new Set(xs.map(x=>x.trim().toLowerCase())).size===xs.length
  check(c&&Array.isArray(c.groups)&&c.groups.length&&Array.isArray(c.vehicles)&&unique(c.drivers))
  for(const list of [c.groups,c.vehicles])check(unique(list.map(x=>x.name))&&unique(list.map(x=>x.id)))
  for(const g of c.groups)check(unique(g.questions)&&g.questions.length&&g.questions.length<=60)
- for(const v of c.vehicles)check(c.groups.some(g=>g.id===v.group))
+ for(const v of c.vehicles)check((v.model===undefined||typeof v.model==="string"&&v.model.length<=100)&&c.groups.some(g=>g.id===v.group))
  if(c.layout!==undefined){
   const exact=(list,base)=>unique(list)&&list.length===base.length&&base.every(x=>list.includes(x))
   check(c.layout&&exact(Object.keys(c.layout),['desktop','mobile']))
   for(const v of Object.values(c.layout)){
-   check(v&&exact(v.groups,Object.keys(sections))&&v.items&&unique(v.hidden)&&v.hidden.every(k=>Object.values(sections).flat().includes(k)))
-   for(const [title,keys] of Object.entries(sections))check(exact(v.items[title],keys))
+   check(v&&exact(v.groups,Object.keys(sections))&&v.items&&unique(v.hidden)&&v.hidden.every(k=>[...Object.values(sections).flat(),'hours','meter'].includes(k)))
+   for(const [title,keys] of Object.entries(sections))check(exact(v.items[title],keys)||(title==='Uppföljning'&&exact(v.items[title],[...keys,'hours','meter'])))
   }
  }
  check(unique(c.order)&&c.order.length===defaults.order.length&&defaults.order.every(k=>c.order.includes(k)))
@@ -38,16 +46,26 @@ function makeCard(d,config,version,author){
   check(!failed||d.note.trim())
   const vehicle=config.vehicles.find(v=>v.name.toLowerCase()===d.machine.trim().toLowerCase())
   check(!vehicle||vehicle.group===group.id)
+  const hours=d.hours??null
+  if(hasHours(group)&&config.schedule?.some(x=>x.date.slice(0,7)===d.day.slice(0,7)&&x.date<=d.day))check(hours!==null)
+  check(hours===null||(hasHours(group)&&validHours(hours)&&validDay(d.day)))
   d.title=[d.day,group.name,d.machine,failed?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
   d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...group.questions.map((q,i)=>d.answers[i]+' – '+q),'','Kommentar: '+d.note].join('\n')
-  return {machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+author,day:d.day,sender:d.sender}
+  if(hours!==null)d.body+='\nMaskintimmar: '+hours+' h'
+  return {hours,vehicleId:vehicle?.id??null,machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+author,day:d.day,sender:d.sender}
 }
 async function handle(r,env){
  const url=new URL(r.url),path=url.pathname
+ if(path==='/manifest.webmanifest')return Response.json({name:'QFSR Restprodukter',short_name:'QFSR',start_url:'/',display:'standalone',theme_color:'#142d53',background_color:'#f2f5f6',icons:[{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]},{headers:{'Content-Type':'application/manifest+json'}})
+ if(path==='/icon.svg'){
+  const brand=await env.DB.prepare('SELECT logo FROM branding WHERE id=1').first()
+  const img=brand?.logo||html.match(/data:image\/webp;base64,[A-Za-z0-9+/=]+/)[0]
+  return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="black"/><image width="512" height="512" href="'+img+'"/></svg>',{headers:{'Content-Type':'image/svg+xml','Content-Security-Policy':"default-src 'none'; img-src data:"}})
+ }
  if(['/', '/kontroll.html','/index.html'].includes(path)){
   const brand=await env.DB.prepare('SELECT logo FROM branding WHERE id=1').first()
   const content=brand?html.replace(/data:image\/webp;base64,[A-Za-z0-9+/=]+/,()=>brand.logo):html
-  return new Response(content,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}})
+  return new Response(content,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}})
  }
  check(path.startsWith('/api/'),404)
  check(r.method==='POST'&&r.headers.get('X-QFSR')==='1'&&r.headers.get('Origin')===url.origin,403)
@@ -71,7 +89,7 @@ async function handle(r,env){
    check(limit.n<=15,429)
    const ticket=random()
    await env.DB.batch([sql('DELETE FROM limits WHERE expires<?',now),sql('INSERT INTO limits VALUES(?,1,?)','once:'+ticket,now+7200000)])
-   return json({version,ticket,groups:config.groups.map(({id,name,questions})=>({id,name,questions}))})
+   return json({version,ticket,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,hours:hasHours(g)}))})
   }
   check(typeof d.ticket==='string'&&/^[a-f0-9]{64}$/.test(d.ticket),400)
   d.sender='Gäst (ej inloggad)'
@@ -170,6 +188,17 @@ async function handle(r,env){
   const row=await sql('SELECT card FROM reports WHERE id=?',d.id).first()
   check(row&&/^Fel – /m.test(JSON.parse(row.card).body))
   await sql('INSERT INTO actions(report,status,note,author) VALUES(?,?,?,?)',d.id,d.status,d.note.trim(),me.name).run()
+  return json({ok:true})
+ }
+ if(action==='reading'){
+  check(privileged,403)
+  const v=config.vehicles.find(v=>v.id===d.id)
+  check(v&&version===d.version,412)
+  const g=config.groups.find(g=>g.id===v.group)
+  check(g&&hasHours(g)&&validHours(d.hours)&&validDay(d.day)&&typeof d.note==='string'&&d.note.length<=1500)
+  const title=[d.day,g.name,v.name,'Mätarrapport'].join(' · ')
+  const card={meterOnly:true,vehicleId:v.id,machine:v.name,group:g.name,day:d.day,hours:d.hours,sender:me.name,title,note:d.note,body:[title,'Maskintimmar: '+d.hours+' h',d.note,'Sparad av: '+me.name].join('\n')}
+  await sql('INSERT INTO reports(uid,card) VALUES(?,?)',me.id,JSON.stringify(card)).run()
   return json({ok:true})
  }
  if(action==='role'){
