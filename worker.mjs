@@ -4,6 +4,10 @@ const sections={'Rapporter':['sheet'],'Uppföljning':['cards','faults'],'Fordons
 const forkliftSections=[{"id": "daily", "type": "daily", "title": "Daglig tillsyn", "visible": true, "questions": [{"text": "Oljenivå motor, växellåda och läckage", "visible": false}, {"text": "Kylvätskenivå och läckage", "visible": false}, {"text": "Hydraulsystem och läckage", "visible": true}, {"text": "Bränslesystem och läckage", "visible": false}, {"text": "Signalhorn, belysning och instrument", "visible": true}, {"text": "Styrfunktion, bromsar och säkerhetssignal", "visible": true}, {"text": "Däck, lufttryck (okulärt) och hjulskador", "visible": false}, {"text": "Lyft lastare/gafflar till topp", "visible": true}], "enabled": true}, {"id": "weekly", "type": "weekly", "title": "Veckokontroll", "visible": false, "questions": [{"text": "Kontrollera och rengör batteriet", "visible": false}, {"text": "Tvätta maskinen och smörj alla avsedda punkter efter avslutad tvätt", "visible": false}, {"text": "Eventuell bättringsmålning", "visible": false}], "enabled": false}, {"id": "equipment", "type": "equipment", "title": "Extrautrustning", "visible": true, "questions": [], "enabled": true}, {"id": "alcohol", "type": "alcohol", "title": "Alkolås", "visible": false, "questions": [], "enabled": false}, {"id": "vehicleStatus", "type": "vehicleStatus", "title": "Truckstatus", "visible": true, "questions": [{"text": "Lampor höger/vänster", "visible": true}, {"text": "Blinkers höger/vänster", "visible": true}, {"text": "Bromslampor", "visible": true}, {"text": "Reg.skyltsbelysning", "visible": true}], "enabled": true}, {"id": "service", "type": "service", "title": "Service, reparation och inspektion", "visible": false, "questions": [], "enabled": false}, {"id": "meter", "type": "meter", "title": "Mätarställning", "visible": true, "questions": [], "enabled": true}]
 const unitOf=g=>g.meterUnit==='km'?'km':'h'
 const formatted=(g,value)=>(unitOf(g)==='km'?'Mätarställning: ':'Maskintimmar: ')+value+' '+unitOf(g)
+function effectiveUnit(g,v){
+ if(['km','h','none'].includes(v?.unit))return v.unit
+ return hasHours(g)?unitOf(g):'none'
+}
 function hasHours(g){return (g.hours??(g.id==='0'||/^truck(ar)?$/i.test(g.name)))&&!g.sections?.some(s=>s.type==='meter'&&!s.visible)}
 function activeSections(group){
  return group.sections.filter(s=>s.enabled&&s.visible&&s.type!=='meter').map(s=>({title:s.title,type:s.type,questions:[...(s.type==='vehicleStatus'?['Fordonets status']:[]),...s.questions.filter(q=>q.visible).map(q=>q.text)]})).filter(s=>s.questions.length)
@@ -43,7 +47,7 @@ function validate(c){
   check(questions.length>0&&questions.length<=200&&JSON.stringify(questions)===JSON.stringify(g.questions))
  }
  if(c.hiddenDrivers!==undefined)check(unique(c.hiddenDrivers)&&c.hiddenDrivers.every(n=>c.drivers.includes(n)))
- for(const v of c.vehicles)check([undefined,'active','hidden','handed-over'].includes(v.status)&&[undefined,'group','none'].includes(v.unit)&&(v.picture===undefined||typeof v.picture==='string'&&/^[a-z0-9]{0,40}$/.test(v.picture))&&(v.model===undefined||typeof v.model==="string"&&v.model.length<=100)&&c.groups.some(g=>g.id===v.group))
+ for(const v of c.vehicles)check([undefined,'active','hidden','handed-over'].includes(v.status)&&[undefined,'group','none','km','h'].includes(v.unit)&&(v.picture===undefined||typeof v.picture==='string'&&/^[a-z0-9]{0,40}$/.test(v.picture))&&(v.model===undefined||typeof v.model==="string"&&v.model.length<=100)&&c.groups.some(g=>g.id===v.group))
  if(c.layout!==undefined){
   const exact=(list,base)=>unique(list)&&list.length===base.length&&base.every(x=>list.includes(x))
   check(c.layout&&exact(Object.keys(c.layout),['desktop','mobile']))
@@ -91,13 +95,15 @@ function makeCard(d,config,version,author){
   const vehicle=config.vehicles.find(v=>v.name.toLowerCase()===d.machine.trim().toLowerCase())
   check(!vehicle||vehicle.group===group.id&&(!vehicle.status||vehicle.status==='active'))
   const hours=d.hours??null
-  if(vehicle?.unit!=='none'&&hasHours(group)&&config.schedule?.some(x=>x.date.slice(0,7)===d.day.slice(0,7)&&x.date<=d.day))check(hours!==null)
-  check(hours===null||(vehicle?.unit!=='none'&&hasHours(group)&&validHours(hours)&&validDay(d.day)))
+  const meterUnit=effectiveUnit(group,vehicle)
+  if(hours!==null&&d.meterUnit!==undefined)check(d.meterUnit===meterUnit,406)
+  if(meterUnit!=='none'&&config.schedule?.some(x=>x.date.slice(0,7)===d.day.slice(0,7)&&x.date<=d.day))check(hours!==null)
+  check(hours===null||(meterUnit!=='none'&&validHours(hours)&&validDay(d.day)))
   d.title=[d.day,group.name,d.machine,failed?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
   check(JSON.stringify(d.questionOrder)===JSON.stringify(group.questions),412)
   d.body=[d.title,'Rapportör: '+d.sender,'Operatör: '+d.driver,'',...lines,'','Kommentar: '+d.note].join('\n')
-  if(hours!==null)d.body+='\n'+formatted(group,hours)
-  return {meterUnit:unitOf(group),hours,vehicleId:vehicle?.id??null,machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+author,day:d.day,sender:d.sender}
+  if(hours!==null)d.body+='\n'+formatted({meterUnit},hours)
+  return {meterUnit,hours,vehicleId:vehicle?.id??null,machine:d.machine,driver:d.driver,group:group.name,note:d.note,failed,title:d.title,body:d.body+'\nSparad av: '+author,day:d.day,sender:d.sender}
 }
 async function handle(r,env){
  const url=new URL(r.url),path=url.pathname
@@ -134,7 +140,7 @@ async function handle(r,env){
    check(limit.n<=15,429)
    const ticket=random()
    await env.DB.batch([sql('DELETE FROM limits WHERE expires<?',now),sql('INSERT INTO limits VALUES(?,1,?)','once:'+ticket,now+7200000)])
-   return json({version,ticket,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),hours:hasHours(g),meterUnit:unitOf(g)}))})
+   return json({version,ticket,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),mixedUnits:config.vehicles.some(v=>v.group===g.id&&(!v.status||v.status==='active')&&effectiveUnit(g,v)!==effectiveUnit(g)),hours:hasHours(g),meterUnit:unitOf(g)}))})
   }
   check(typeof d.ticket==='string'&&/^[a-f0-9]{64}$/.test(d.ticket),400)
   d.sender='Gäst (ej inloggad)'
@@ -241,9 +247,9 @@ async function handle(r,env){
   const v=config.vehicles.find(v=>v.id===d.id)
   check(v&&version===d.version,412)
   const g=config.groups.find(g=>g.id===v.group)
-  check((!v.status||v.status==='active')&&v.unit!=='none'&&g&&hasHours(g)&&validHours(d.hours)&&validDay(d.day)&&typeof d.note==='string'&&d.note.length<=1500)
+  check((!v.status||v.status==='active')&&g&&effectiveUnit(g,v)!=='none'&&validHours(d.hours)&&validDay(d.day)&&typeof d.note==='string'&&d.note.length<=1500)
   const title=[d.day,g.name,v.name,'Mätarrapport'].join(' · ')
-  const card={meterOnly:true,meterUnit:unitOf(g),vehicleId:v.id,machine:v.name,group:g.name,day:d.day,hours:d.hours,sender:me.name,title,note:d.note,body:[title,formatted(g,d.hours),d.note,'Sparad av: '+me.name].join('\n')}
+  const card={meterOnly:true,meterUnit:effectiveUnit(g,v),vehicleId:v.id,machine:v.name,group:g.name,day:d.day,hours:d.hours,sender:me.name,title,note:d.note,body:[title,formatted({meterUnit:effectiveUnit(g,v)},d.hours),d.note,'Sparad av: '+me.name].join('\n')}
   await sql('INSERT INTO reports(uid,card) VALUES(?,?)',me.id,JSON.stringify(card)).run()
   return json({ok:true})
  }

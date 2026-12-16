@@ -225,7 +225,7 @@ header #account button:hover{border-color:#ff9138}
 <section><label>Fordonsgrupp<select id="group"></select></label>
 <label>Fordon<select id="vehicle"></select></label><div id="vehiclePhoto"></div>
 <div class="grid fields"><label>Maskin-ID<input required maxlength="100" id="machine" placeholder="Ange maskinnummer"></label><label>Förare<input required maxlength="100" list="people" id="person" placeholder="Välj eller skriv namn"><datalist id="people"></datalist></label></div>
-<label>Rapportör<select id="sender"></select></label><label>Kontrolldatum<input required type="date" id="day"></label><label id="hourLabel">Maskintimmar (valfritt)<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i km eller timmar"></label></section>
+<label>Rapportör<select id="sender"></select></label><label>Kontrolldatum<input required type="date" id="day"></label><label hidden id="manualLabel">Mätarenhet<select id="manualUnit"><option value="km">Kilometer (km)</option><option value="h">Maskintimmar (h)</option><option value="none">Ingen mätare</option></select></label><label id="hourLabel">Maskintimmar (valfritt)<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i km eller timmar"></label></section>
 <section><div class="line"><strong>Kontrollpunkter</strong><b id="count"></b></div><progress id="bar"></progress>
 <p>Följ maskinens manual och arbetsplatsens kontrollrutiner.</p>
 <div id="items"></div><aside hidden id="warning">Använd inte maskinen vid säkerhetsbrist. Rapportera till ansvarig enligt era rutiner. Appen skickar ingen avisering.</aside>
@@ -498,13 +498,13 @@ let at=0
 const lines=visibleBlocks(cfg.groups[type]).flatMap(b=>[b.title,...b.questions.flatMap(q=>{const answer=a[at++];return answer?[answer+' – '+q]:[]})])
 let body=[title,'Rapportör: '+sender,'Operatör: '+$('person').value,'',...lines,'','Kommentar: '+($('note').value||'–')].join('\n')
 const hours=$('hours').value===''?null:Number($('hours').value)
-if(hours!==null)body+='\n'+meterName(unitOf(cfg.groups[type]))+': '+hours
+if(hours!==null)body+='\n'+meterName(cardUnit())+': '+hours
 page('review');add('h1','Granska kontrollen');add('pre',body,add('section',''));if(a.includes('Fel'))add('aside',$('warning').textContent)
 add('button','Ändra',$('view'),()=>page())
 add('button',ticket?'Skicka kontroll':'Spara kontroll',$('view'),async e=>{
  const btn=e.currentTarget;btn.disabled=true
  try{
-  const payload={questionOrder:lists[type],hours,day,sender,version,group:cfg.groups[type].id,answers:a,driver:$('person').value.trim(),machine:$('machine').value.trim(),note:$('note').value}
+  const payload={meterUnit:cardUnit(),questionOrder:lists[type],hours,day,sender,version,group:cfg.groups[type].id,answers:a,driver:$('person').value.trim(),machine:$('machine').value.trim(),note:$('note').value}
   if(ticket){
    await api('guestSend',{...payload,ticket})
    const fault=a.includes('Fel')
@@ -524,7 +524,7 @@ add('button',ticket?'Skicka kontroll':'Spara kontroll',$('view'),async e=>{
 async function api(action,data={}){
  const r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-QFSR':'1'},body:JSON.stringify({...data,actor:me?.id})})
  if(r.status===401&&me)location.reload()
- if(!r.ok)throw Error(({400:action==='guestSend'?'Kontrollera maskin-ID, grupp och eventuella obligatoriska mätarställningar.':'Kontrollera uppgifterna och försök igen.',410:'Kontrollkortet är redan inskickat eller har gått ut.',412:'Underlaget har ändrats. Öppna kontrollkortet på nytt.',422:'Nuvarande lösenord är fel.',401:'Fel namn eller lösenord.',403:'Behörighet saknas eller startkoden är fel.',409:'Namnet finns redan.',429:'För många försök. Vänta en minut.'})[r.status]||'Kontrollera uppgifterna och försök igen.')
+ if(!r.ok)throw Error(({406:'Mätarenheten stämmer inte med fordonet. Gå tillbaka och kontrollera enheten och värdet.',400:action==='guestSend'?'Kontrollera maskin-ID, grupp och eventuella obligatoriska mätarställningar.':'Kontrollera uppgifterna och försök igen.',410:'Kontrollkortet är redan inskickat eller har gått ut.',412:'Underlaget har ändrats. Öppna kontrollkortet på nytt.',422:'Nuvarande lösenord är fel.',401:'Fel namn eller lösenord.',403:'Behörighet saknas eller startkoden är fel.',409:'Namnet finns redan.',429:'För många försök. Vänta en minut.'})[r.status]||'Kontrollera uppgifterna och försök igen.')
  return r.json()
 }
 window.onunhandledrejection=e=>{$('error').textContent=e.reason.message;scrollTo(0,0)}
@@ -801,22 +801,36 @@ const unitOf=g=>g?.meterUnit==='km'?'km':'h'
 const meterName=u=>u==='km'?'Kilometer (km)':'Maskintimmar (h)'
 function vehicleUnit(id){
  const vehicle=cfg.vehicles.find(v=>v.id===id)
- return unitOf(cfg.groups.find(g=>g.id===vehicle?.group))
+ return effectiveUnit(cfg.groups.find(g=>g.id===vehicle?.group),vehicle)
 }
 const meterOptions=[['no','Ingen mätare'],['yes','Maskintimmar (h)'],['km','Kilometer (km)']]
+function effectiveUnit(g,v){
+ if(['km','h','none'].includes(v?.unit))return v.unit
+ return hasHours(g)?unitOf(g):'none'
+}
 function hasHours(g){return (g.hours??(g.id==='0'||/^truck(ar)?$/i.test(g.name)))&&!g.sections?.some(s=>s.type==='meter'&&!s.visible)}
+function cardUnit(){
+ const group=cfg.groups[type]
+ if(ticket&&group.mixedUnits)return $('manualUnit').value
+ return effectiveUnit(group,cfg.vehicles.find(v=>v.group===group.id&&norm(v.name)===norm($('machine').value)))
+}
+$('manualUnit').onchange=()=>{$('hours').value='';syncHours()}
+$('machine').oninput=()=>{if($('hours').dataset.unit!==cardUnit())$('hours').value='';syncHours()}
 function syncHours(){
+ $('hours').dataset.unit=cardUnit()
+ $('hourLabel').hidden=cardUnit()==='none'
+ if($('hourLabel').hidden)$('hours').value=''
  const day=$('day').value
  const required=!$('hourLabel').hidden&&cfg.schedule?.some(x=>x.date.slice(0,7)===day.slice(0,7)&&x.date<=day)
  $('hours').required=!!required&&!!$('vehicle').value
- const label=meterName(unitOf(cfg.groups[type]))
+ const label=meterName(cardUnit())
  $('hours').placeholder=label
  $('hourLabel').firstChild.nodeValue=label+(required?' – obligatoriskt vid månadsskifte för fordon med mätare':' – valfritt')
 }
 $('day').oninput=syncHours
 function selectGroup(){
- $('hourLabel').hidden=!hasHours(cfg.groups[type])||cfg.vehicles.some(v=>v.name===$('machine').value&&v.unit==='none')
- if($('hourLabel').hidden)$('hours').value=''
+ $('manualLabel').hidden=!(ticket&&cfg.groups[type].mixedUnits)
+ $('manualUnit').value=effectiveUnit(cfg.groups[type])
  syncHours()
  $('group').value=type
  const vehicles=cfg.vehicles.filter(v=>isActiveVehicle(v)&&v.group===cfg.groups[type].id)
@@ -1093,10 +1107,9 @@ function fleet(){
   const group=pick(fields,'Fordonsgrupp',groupChoices(),v?.group)
   const unit=pick(fields,'Mätarenhet',[])
   function units(){
-   const enabled=hasHours(cfg.groups.find(g=>g.id===group.value))
-   unit.replaceChildren(new Option(enabled?meterName(unitOf(cfg.groups.find(g=>g.id===group.value))):'Ingen mätare','group'))
-   if(enabled)unit.add(new Option('Ingen mätare','none'))
-   if(enabled&&v?.unit==='none')unit.value='none'
+   const g=cfg.groups.find(g=>g.id===group.value)
+   unit.replaceChildren(new Option('Kilometer (km)','km'),new Option('Maskintimmar (h)','h'),new Option('Ingen mätare','none'))
+   unit.value=effectiveUnit(g,v?.group===g.id?v:null)
   }
   group.onchange=units;units()
   const status=v?pick(fields,'Status',Object.entries(vehicleStates),v.status||'active'):null
@@ -1295,7 +1308,7 @@ function sheet(){
  grid.oninput=()=>render();render()
 }
 function hourFleet(unit){
- const result=new Map(cfg.vehicles.filter(v=>vehicleUnit(v.id)===unit&&v.unit!=='none'&&hasHours(cfg.groups.find(g=>g.id===v.group))).map(v=>[v.id,v.name]))
+ const result=new Map(cfg.vehicles.filter(v=>vehicleUnit(v.id)===unit&&vehicleUnit(v.id)!=='none').map(v=>[v.id,v.name]))
  for(const row of readings)if(unitOf(row)===unit&&!result.has(machineKey(row)))result.set(machineKey(row),row.machine)
  return result
 }
@@ -1334,7 +1347,7 @@ function meter(){
  const box=panel('Mätarrapportering')
  scheduleEditor()
  add('p','Registrera aktuell mätarställning i km eller timmar. En separat avläsning räknas inte som en daglig kontroll.',box)
- const fleet=cfg.vehicles.filter(v=>isActiveVehicle(v)&&v.unit!=='none'&&hasHours(cfg.groups.find(g=>g.id===v.group)))
+ const fleet=cfg.vehicles.filter(v=>isActiveVehicle(v)&&vehicleUnit(v.id)!=='none')
  if(!fleet.length){add('p','Lägg till ett fordon i en grupp med mätare för att registrera avläsningar.',box);return}
  const form=add('form','',box)
  const grid=add('div','',form);grid.className='grid fields'
