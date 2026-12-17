@@ -389,6 +389,8 @@ body :is(input,select,textarea)[aria-invalid="true"]:focus{outline:2px solid var
  #objectTiles .vehicleMeta small,#objectTiles .vehicleMeta span{font-size:clamp(10px,8.5cqi,12px)}
  #objectTiles .vehicleMeta small{padding:3px 4px}
 }
+.app-signature{text-align:right;font-size:12px;font-weight:600;line-height:1.65;color:#142d53;padding:16px clamp(16px,2vw,48px) calc(24px + env(safe-area-inset-bottom))}
+@media(max-width:600px){.app-signature{font-size:11px}}
 </style><body>
 <div id="startup-intro" hidden>
  <div class="startup-name"><strong>QFSR</strong>RESTPRODUKTER</div>
@@ -468,6 +470,7 @@ body :is(input,select,textarea)[aria-invalid="true"]:focus{outline:2px solid var
 <button id="reviewCard" hidden class="primary">Granska kontrollen →</button></form>
 <div id="view" hidden></div><p><small>Rapporter sparas på servern. Utkast sparas i den här fliken.</small></p></main>
 <!--GUIDE-->
+<footer class="app-signature">Skapad av Piotr Zdeb © 2027</footer>
 <script>
 const $=id=>document.getElementById(id)
 let warningId=0,firstInvalid=null
