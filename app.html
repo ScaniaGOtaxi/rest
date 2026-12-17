@@ -382,6 +382,13 @@ dialog button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 body :is(input,select,textarea)[aria-invalid="true"]{border:2px solid #b52e23!important;background:#fff5ee!important;box-shadow:0 0 0 3px #ff8c323d;scroll-margin-block:96px}
 body :is(input,select,textarea)[aria-invalid="true"]:focus{outline:2px solid var(--orange);outline-offset:2px}
 .fieldWarning{display:block;color:#a32920;font-weight:650;font-size:14px;margin:7px 0 4px;line-height:1.4}
+#objectTiles .vehicleMeta{display:flex;width:100%;align-items:center;justify-content:space-between;gap:4px;container-type:inline-size}
+#objectTiles .vehicleMeta small{padding:3px 6px}
+#objectTiles .vehicleMeta span{text-align:right;font-weight:700;min-width:0}
+@container(max-width:145px){
+ #objectTiles .vehicleMeta small,#objectTiles .vehicleMeta span{font-size:clamp(10px,8.5cqi,12px)}
+ #objectTiles .vehicleMeta small{padding:3px 4px}
+}
 </style><body>
 <div id="startup-intro" hidden>
  <div class="startup-name"><strong>QFSR</strong>RESTPRODUKTER</div>
@@ -1392,8 +1399,9 @@ function selectGroup(){
   button.dataset.object=v.id
   objectImage(button,v)
   add('strong',objectTitle(v),button)
-  add('span',v.name,button)
-  add('small',groupTitle(cfg.groups[rank(v)]),button)
+  const meta=add('span','',button);meta.className='vehicleMeta'
+  add('small',groupTitle(cfg.groups[rank(v)]),meta)
+  add('span',v.name,meta)
  }
  if(!manual)$('machine').value=''
  markSelection()
