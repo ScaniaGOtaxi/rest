@@ -414,7 +414,7 @@ body :is(input,select,textarea)[aria-invalid="true"]:focus{outline:2px solid var
 <section id="guestPanel" hidden><h1>Daglig kontroll</h1>
 <p>Fyll i och skicka ett kontrollkort utan lösenord. Välj datum, användare och fordon. Fortsätt till kontrollpunkterna.</p>
 <button class="primary" id="guestStart">Gör kontroll utan inloggning</button></section>
-<button hidden id="cancelGuest">Avbryt och gå tillbaka</button>
+<button hidden id="cancelGuest">Avbryt kontroll</button>
 <form hidden id="login"><section><h1 id="heading">Logga in</h1>
 <label hidden id="setup">Startkod<input id="code" type="password"></label>
 <label>Namn<input id="username" required autocomplete="username" maxlength="60"></label>
@@ -1007,15 +1007,20 @@ async function refresh(){
 async function start(){
  const data=await api('status')
  if(!data.me){
+  let previous=[]
   function showLogin(open){
+   if(open){
+    previous=['card','view','cancelGuest','guestPanel'].map($).filter(el=>!el.hidden)
+    previous.forEach(el=>el.hidden=true)
+   }else previous.forEach(el=>el.hidden=false)
    $('login').hidden=!open
-   $('guestPanel').hidden=$('openLogin').hidden=open
+   $('openLogin').hidden=open
    $('backLogin').hidden=!!data.setup
    $('error').textContent=''
   }
   showLogin(!!data.setup)
   $('openLogin').onclick=()=>{showLogin(true);$('username').focus()}
-  $('backLogin').onclick=()=>{$('login').reset();showLogin(false);$('guestStart').focus()}
+  $('backLogin').onclick=()=>{$('login').reset();showLogin(false);scrollTo(0,0)}
   $('guestStart').onclick=async()=>{
    $('openLogin').disabled=$('guestStart').disabled=true
    try{
@@ -1024,7 +1029,7 @@ async function start(){
     cfg={groups:data.groups,drivers:data.drivers||[],vehicles:data.vehicles,schedule:data.schedule||[]}
     types=data.groups.map(g=>g.name);lists=data.groups.map(g=>g.questions)
     users=[{name:'Gäst (ej inloggad)'}];photos=data.vehicles.filter(v=>v.hasPhoto).map(v=>v.id)
-    $('login').reset();$('openLogin').hidden=$('login').hidden=$('guestPanel').hidden=true
+    $('login').reset();$('login').hidden=$('guestPanel').hidden=true
     $('cancelGuest').hidden=false
     $('cancelGuest').onclick=async()=>{if(await askUser('Avbryta kontrollen och rensa uppgifterna?'))location.reload()}
     $('person').placeholder='För- och efternamn'
@@ -1033,14 +1038,16 @@ async function start(){
     init();page()
     $('state').textContent='Gäst · Inget utkast sparas. Skicka inom två timmar.'
     $('view').nextElementSibling.hidden=true
-   }finally{$('openLogin').disabled=$('guestStart').disabled=false}
+   }catch(err){$('guestPanel').hidden=false;throw err}finally{$('openLogin').disabled=$('guestStart').disabled=false}
   }
   if(data.setup){$('setup').hidden=false;$('heading').textContent='Skapa första superadmin';$('enter').textContent='Skapa konto'}
   $('login').onsubmit=async e=>{
    e.preventDefault()
    await api(data.setup?'setup':'login',{code:$('code').value,name:$('username').value,password:$('password').value})
+   if(!location.hash)history.replaceState(null,'','#overview')
    location.reload()
   }
+  if(!data.setup)await $('guestStart').onclick()
   return
  }
  update(data);key='qfsr-'+me.id+'-';draft=read('draft',{});type=draft.type||0;a=draft.a||[]
@@ -1065,7 +1072,8 @@ async function start(){
   finally{$('savePassword').disabled=false}
  }
  $('logout').onclick=async()=>{await api('logout');sessionStorage.removeItem(key+'draft');location.reload()}
- menu()
+ if(location.hash)menu()
+ else newCard()
 }
 function accounts(){
  page('accounts');add('h1','Administratörer');add('p','Skapa konton och ändra roller. User ser sina egna rapporter. Admin hanterar drift och register. Superadmin hanterar även konton, meny och logotyp.')
