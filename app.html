@@ -1540,20 +1540,23 @@ async function resize(file){
  }finally{img.close()}
 }
 const pictures=/*MODELS*/{}
-const pictureNames={telfer:'Telfer',linde:'Linde',h30:'Linde H30 – 3 ton med dörrar',staxio:'Toyota BT Staxio – ledstaplare',kalmar:'Kalmar',hako:'Hako Citymaster',newholland:'New Holland',valtra:'Valtra',jcb:'JCB 427',volvo60:'Volvo L60H',volvo70:'Volvo L70H',crafter:'VW Crafter',scania:'Scania G500',buzz:'VW ID Buzz',idpolo:'VW ID. Polo – vit'}
+const pictureNames={telfer:'Telfer',h30:'Linde H30 – 3 ton med dörrar',staxio:'Toyota BT Staxio – ledstaplare',idpolo:'VW ID. Polo – vit'}
 const vehicleStates={active:'Aktivt',hidden:'Dolt','handed-over':'Överlämnat'}
 function isActiveVehicle(v){return !v.status||v.status==='active'}
-function standardImage(v){
- const text=norm((v.model||'')+' '+v.name).replaceAll(' ','')
- const match=/id[. -]*polo/i.test(v.model||'')?'idpolo':Object.keys(pictures).find(k=>text.includes(k))
- const group=cfg.groups.find(g=>g.id===v.group)
- if(pictures[v.picture])return pictures[v.picture]
- if(v.group==='0'||/truck|staplare/i.test(group?.name)){
-  if(/staplare|staxio|toyota/i.test(text))return pictures.staxio
-  return pictures[match==='kalmar'?'kalmar':'h30']
- }
- return pictures[match]||pictures[unitOf(group)==='km'?'crafter':v.group==='1'||/telf|lyft/i.test(group?.name)?'telfer':'linde']
+function imageKeys(v){
+ const g=cfg.groups.find(g=>g.id===v.group)
+ if(v.group==='1'||/telf|lyft/i.test(g?.name))return ['telfer']
+ if(v.group==='0'||/truck|staplare/i.test(g?.name))return ['h30','staxio']
+ if(v.group==='fordon-km'||/bil|^fordon$/i.test(g?.name)||effectiveUnit(g,v)==='km')return ['idpolo']
+ return Object.keys(pictureNames)
 }
+function standardKey(v){
+ const keys=imageKeys(v)
+ if(keys.includes(v.picture))return v.picture
+ if(keys.includes('staxio')&&/staplare|staxio|toyota/i.test(v.model||v.name))return 'staxio'
+ return keys[0]
+}
+function standardImage(v){return pictures[standardKey(v)]}
 function fleet(){
  page('panel')
  const root=add('div','');root.className='fleetPage'
@@ -1629,14 +1632,20 @@ function fleet(){
   const body=add('div','',item);body.className='fleet-vehicle-body'
   const left=add('div','',body);left.className='image-editor'
   const img=add('img','',left)
-  const defaults=pick(left,'Standardbild för återställning',[['','Automatiskt standardval'],...Object.entries(pictureNames)],v.picture||'')
+  const defaults=pick(left,'Standardbild för återställning',[])
+  function options(){
+   const auto=standardKey({...v,picture:''})
+   defaults.replaceChildren(new Option('Automatiskt – '+pictureNames[auto],''),...imageKeys(v).map(k=>new Option(pictureNames[k],k)))
+   defaults.value=imageKeys(v).includes(v.picture)?v.picture:''
+  }
   const msg=add('small','',left);msg.role='status'
-  button(left,'Spara standardval',async()=>{
-   v=await storeVehicle(v.id,{picture:defaults.value})
-   if(!photos.includes(v.id)&&!file.files.length)img.src=standardImage(v)
-   msg.textContent='Standardval sparat.'
-  })
-  add('p','Standardvalet används när du återställer bilden. En egen uppladdad bild behålls tills dess.',left)
+  defaults.onchange=()=>{
+   ++generation
+   img.src=standardImage({...v,picture:defaults.value})
+   msg.textContent='Förhandsvisning. Tryck på Återställ standardbild för att använda bilden.'
+   file.value=pending='';save.disabled=true
+  }
+  add('p','Välj standardbild och tryck på Återställ standardbild. En egen uppladdad bild tas då bort.',left)
   const file=field(left,'Välj ny bild');file.type='file';file.accept='image/png,image/jpeg,image/webp'
   const buttons=add('div','',left);buttons.className='imageActions'
   const save=button(buttons,'Spara bild',null,true)
@@ -1670,13 +1679,21 @@ function fleet(){
    finally{file.disabled=false}
   }
   button(buttons,'Återställ standardbild',async()=>{
-   if(file.disabled||!confirm('Återställa standardbilden för '+v.name+'? Den egna bilden tas bort.'))return
-   if(photos.includes(v.id))await api('photo',{id:v.id,image:''})
-   photos=photos.filter(id=>id!==v.id);file.value=pending='';save.disabled=true
-   await loadImage();msg.textContent='Standardbild återställd.'
+   const picture=defaults.value
+   const label=pictureNames[standardKey({...v,picture})]
+   if(file.disabled)return
+   if(!confirm('Använd '+label+' för '+v.name+'?'+(photos.includes(v.id)?' Den uppladdade bilden tas bort.':''))){options();msg.textContent='';if(!pending)await loadImage();return}
+   file.disabled=defaults.disabled=save.disabled=true
+   ++generation
+   try{
+    if(picture!==(v.picture||''))v=await storeVehicle(v.id,{picture})
+    if(photos.includes(v.id))await api('photo',{id:v.id,image:''})
+    photos=photos.filter(id=>id!==v.id);file.value=pending=''
+    await loadImage();msg.textContent='Standardbild återställd. '+label
+   }finally{file.disabled=defaults.disabled=false;save.disabled=!pending}
   })
   function changed(saved){
-   v=saved;title.textContent=v.model||v.name
+   v=saved;options();title.textContent=v.model||v.name
    const status=v.status||'active'
    badge.className='vehicle-status '+status;badge.textContent=vehicleStates[status]
    img.alt='Bild av '+title.textContent
