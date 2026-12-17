@@ -379,6 +379,9 @@ dialog button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 #qfsrDialog button{margin:0;width:auto;min-width:100px;min-height:44px;background:white;color:var(--coal)}
 #qfsrDialog #dialogYes{background:var(--grey);color:white;border-color:var(--grey);box-shadow:inset 0 -3px var(--orange)}
 #qfsrDialog button:hover{filter:brightness(.93)}
+body :is(input,select,textarea)[aria-invalid="true"]{border:2px solid #b52e23!important;background:#fff5ee!important;box-shadow:0 0 0 3px #ff8c323d;scroll-margin-block:96px}
+body :is(input,select,textarea)[aria-invalid="true"]:focus{outline:2px solid var(--orange);outline-offset:2px}
+.fieldWarning{display:block;color:#a32920;font-weight:650;font-size:14px;margin:7px 0 4px;line-height:1.4}
 </style><body>
 <div id="startup-intro" hidden>
  <div class="startup-name"><strong>QFSR</strong>RESTPRODUKTER</div>
@@ -461,6 +464,55 @@ dialog button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 <!--GUIDE-->
 <script>
 const $=id=>document.getElementById(id)
+let warningId=0,firstInvalid=null
+const warnings=new WeakMap()
+function clearWarning(el){
+ const warning=warnings.get(el)
+ if(!warning)return
+ warning.remove()
+ warnings.delete(el)
+ el.removeAttribute('aria-invalid')
+ const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id!==warning.id).join(' ')
+ if(ids)el.setAttribute('aria-describedby',ids)
+ else el.removeAttribute('aria-describedby')
+}
+function warnField(el,message,focus=true){
+ let warning=warnings.get(el)
+ if(!warning){
+  warning=document.createElement('span')
+  warning.id='fieldWarning'+(++warningId)
+  warning.className='fieldWarning'
+  warning.setAttribute('role','alert')
+  el.after(warning)
+  warnings.set(el,warning)
+  el.setAttribute('aria-invalid','true')
+  el.setAttribute('aria-describedby',((el.getAttribute('aria-describedby')||'')+' '+warning.id).trim())
+ }
+ warning.textContent=message
+ if(focus){
+  el.focus({preventScroll:true})
+  el.scrollIntoView({block:'center',inline:'nearest'})
+ }
+}
+document.addEventListener('invalid',e=>{
+ const el=e.target
+ if(!el.matches('input:not([type=radio]):not([type=checkbox]),textarea,select')||!el.getClientRects().length)return
+ e.preventDefault()
+ if(!firstInvalid){
+  firstInvalid=el
+  queueMicrotask(()=>{firstInvalid=null})
+ }
+ const missing=el.tagName==='SELECT'?'Välj ett alternativ.':el.type==='date'?'Välj ett datum.':'Fyll i det här fältet.'
+ warnField(el,el.validity.valueMissing&&!el.validity.customError?missing:el.validationMessage,el===firstInvalid)
+},true)
+function recheckField({target:el}){
+ if(!warnings.has(el))return
+ if(el.validity.valid&&(!el.required||el.value.trim()))clearWarning(el)
+ else if(el.validationMessage&&!el.validity.valueMissing)warnField(el,el.validationMessage,false)
+}
+document.addEventListener('input',recheckField)
+document.addEventListener('change',recheckField)
+document.addEventListener('reset',e=>e.target.querySelectorAll('[aria-invalid=true]').forEach(clearWarning))
 function askUser(message,notice=false){
  const dialog=$('qfsrDialog')
  if(dialog.open)return Promise.resolve(false)
@@ -895,7 +947,7 @@ function showHistory(){
    for(const a of actions.filter(a=>a.report===c.id))add('p',a.created+' · '+a.author+' · '+a.status+' · '+a.note,item)
   }
  }
- filters.oninput=()=>to.setCustomValidity('')
+ filters.oninput=()=>{to.setCustomValidity('');clearWarning(to)}
  filters.onsubmit=e=>{e.preventDefault();apply()}
  options();apply()
 }
@@ -1293,6 +1345,7 @@ function initUsers(){
 }
 function syncPerson(){
  const other=$('people').selectedIndex===$('people').length-1
+ clearWarning($('person'))
  $('person').parentElement.hidden=!other
  $('person').required=other
  if(!other)$('person').value=$('people').value
@@ -1498,7 +1551,7 @@ function drivers(){
   }catch(e){message.textContent=e.message}
   finally{busy=false;box.inert=false}
  }
- form.onsubmit=e=>{e.preventDefault();change(null,name.value)}
+ form.onsubmit=e=>{e.preventDefault();if(!name.value.trim())return warnField(name,'Ange ett namn.');change(null,name.value)}
  function render(){
   list.replaceChildren()
   const names=driverNames(),hidden=new Set(cfg.hiddenDrivers)
@@ -1509,7 +1562,7 @@ function drivers(){
    const row=add('div','',list);row.className='driver-row'
    if(editing===n){
     const input=add('input','',row);input.value=n;input.maxLength=100;input.ariaLabel='Namn'
-    const save=()=>change(n,input.value),cancel=()=>{editing=null;render()}
+    input.required=true;const save=()=>input.value.trim()?change(n,input.value):warnField(input,'Ange ett namn.'),cancel=()=>{editing=null;render()}
     add('button','Spara',row,save);add('button','Avbryt',row,cancel)
     input.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')cancel()}
     input.focus();continue
@@ -1654,7 +1707,7 @@ function fleet(){
   form.onsubmit=async e=>{
    e.preventDefault();save.disabled=true
    try{
-    if(!name.value.trim()||(!v&&!model.value.trim()))throw Error('Ange namn och maskinnummer.')
+    if(!name.value.trim()||(!v&&!model.value.trim()))return warnField(!name.value.trim()?name:model,'Fyll i det här fältet.')
     const saved=await storeVehicle(v?.id,{model:model.value.trim(),name:name.value.trim(),group:group.value,unit:unit.value,status:status?.value||'active'})
     if(v){v=saved;changed(saved);message.textContent='Sparat.'}
     else{form.reset();units();card(saved);message.textContent=saved.name+' har lagts till.'}
@@ -1774,9 +1827,9 @@ function faults(vehicleKey){
    }
    if(me.role==='User')continue
    const status=pick(row,'Status för hela kortet',['Öppet','Pågår','Åtgärdat'].map(x=>[x,x]),statusOf(c))
-   const note=field(row,'Åtgärd eller kommentar','','textarea');note.maxLength=1500
+   const note=field(row,'Åtgärd eller kommentar','','textarea');note.maxLength=1500;note.required=true
    primary(row,'Spara åtgärd',async()=>{
-    if(!note.value.trim())throw Error('Beskriv åtgärden.')
+    if(!note.value.trim())return warnField(note,'Beskriv åtgärden eller skriv en kommentar.')
     await api('fix',{id:c.id,status:status.value,note:note.value})
     await refresh();render();$('notice').textContent='Åtgärden har sparats.';scrollTo(0,0)
    })
@@ -1905,7 +1958,7 @@ function scheduleEditor(){
   next.schedule=(next.schedule||[]).filter(r=>r.date!==row.dataset.original)
   if(!remove)next.schedule.push(readRow(row))
   next.schedule.sort((a,b)=>a.date.localeCompare(b.date))
-  if(next.schedule.some(r=>!r.date)||new Set(next.schedule.map(r=>r.date.slice(0,7))).size!==next.schedule.length)throw Error('Ange ett giltigt datum per månad.')
+  if(next.schedule.some(r=>!r.date)||new Set(next.schedule.map(r=>r.date.slice(0,7))).size!==next.schedule.length)return warnField(row.querySelector('input'),'Välj ett giltigt datum. Bara ett datum per månad kan sparas.')
   busy=true;box.inert=true
   try{
    await commit(next,()=>{
@@ -1940,7 +1993,7 @@ function meter(){
  const machine=pick(grid,'Fordon',fleet.map(v=>[v.id,v.name]))
  const date=field(grid,'Avläsningsdatum',today());date.type='date';date.max=today();date.required=true
  const val=field(grid,'Maskintimmar');val.type='number';val.min='0';val.max='99999999';val.step='0.01';val.required=true
- const note=field(grid,'Kommentar');note.maxLength=1500
+ const note=field(grid,'Kommentar');note.maxLength=1500;note.required=true
  const previous=add('p','',form)
  function hint(){
   val.parentNode.firstChild.nodeValue=meterName(vehicleUnit(machine.value))
