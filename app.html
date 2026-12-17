@@ -1333,7 +1333,6 @@ function continueCard(){
  if(picked)$('machine').value=picked.name
  const obj=picked||{group:cfg.groups[type].id,name:$('machine').value.trim()}
  const summary=$('selectedObject');summary.replaceChildren()
- objectImage(summary,obj)
  add('h2',objectTitle(obj)+' · '+obj.name,summary)
  add('p',$('day').value+' · '+$('person').value,summary)
  showStep(1);syncHours();draw();saveDraft()
