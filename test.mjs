@@ -150,10 +150,11 @@ const submission={...guestCard,ticket:newGuest.ticket,version:newGuest.version}
 await call('guestSend',submission,412)
 submission.questionOrder=truck.questions
 await call('guestSend',{...submission,answers:[...Array(5).fill('OK'),'Fel',null,null,null],note:'Test'},400)
-await call('guestSend',{...submission,answers:['OK','OK','OK','OK','Fel',null,null,null,null],note:'Test'})
+await call('guestSend',{...submission,answers:['Fel','OK','OK','OK','Fel',null,null,null,null],note:'',details:{0:'Första felet',4:'Andra felet'}})
 console.log('Sections OK')
 await call('login',{name:'A',password:next})
 const beforeFleet=await call('status')
+assert.ok(beforeFleet.cards.some(c=>c.body.includes(truck.questions[0]+' · Första felet')&&c.body.includes(truck.questions[4]+' · Andra felet')))
 const fleetConfig=structuredClone(beforeFleet.config)
 fleetConfig.drivers=['Test A','Test B']
 fleetConfig.hiddenDrivers=['Test B']

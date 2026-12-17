@@ -113,12 +113,12 @@ function makeCard(d,config,version,author){
     check(answer==='OK'||answer==='Fel')
     if(road&&answer==='Fel')faultKeys.push(text)
     const needsComment=answer==='Fel'&&!(b.type==='vehicleStatus'&&j===0&&d.answers.slice(index,index+b.questions.length-1).includes('Fel'))
-    lines.push(answer+' – '+text+(road&&answer==='Fel'?detail(index-1,needsComment):''))
+    lines.push(answer+' – '+text+(answer==='Fel'?detail(index-1,road?needsComment:!!d.details&&!d.note.trim()):''))
    }
   }
   const failed=d.answers.includes('Fel')||alcoholFault
   const generalNote=d.note
-  if(road){
+  if(road||notes.length){
    d.note=[...notes,d.note.trim()].filter(Boolean).join('\n')
    check(d.note.length<=12000)
   }

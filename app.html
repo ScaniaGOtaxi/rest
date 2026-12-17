@@ -632,7 +632,8 @@ function reportDetails(){
  return result
 }
 function draw(){
- $('note').parentNode.firstChild.nodeValue=roadForm()?'Övrig kommentar':'Kommentar'
+ $('note').parentNode.hidden=!roadForm()&&!$('note').value
+ $('note').parentNode.firstChild.nodeValue='Övrig kommentar'
  const target=$('items')
  target.replaceChildren()
  if(roadForm())return drawRoad(target)
@@ -641,7 +642,7 @@ function draw(){
   add('h2',block.title,target)
   for(const q of block.questions){
    const i=q.index
-   if(q.optional&&a[block.first]!=='Fel'){a[i]=null;continue}
+   if(q.optional&&a[block.first]!=='Fel'){a[i]=null;delete details[i];continue}
    if(!q.optional){required++;if(a[i])done++}
    if(q.optional&&i===block.first+1)add('p','Belysningspunkterna är valfria. Beskriv felet i kommentaren.',target).className='hint'
    const row=add('div','',target);row.className='line row';row.dataset.index=i
@@ -651,16 +652,25 @@ function draw(){
     const label=q.summary||!cfg.groups[type].blocks?.some(b=>b.type==='vehicleStatus')&&!cfg.groups[type].sections?.some(b=>b.type==='vehicleStatus')?val:val==='OK'?'Utan anmärkning':'Avvikelse'
     const b=add('button',label,buttons,()=>{
      a[i]=q.optional&&a[i]===val?null:val
+     if(a[i]!=='Fel')delete details[i]
      draw();saveDraft()
      target.querySelector('[data-index="'+i+'"] .'+b.className)?.focus({preventScroll:true})
     })
     b.type='button';b.className=val==='OK'?'ok':'bad'
     b.setAttribute('aria-label',q.text+' '+label);b.setAttribute('aria-pressed',a[i]===val)
    }
+   if(a[i]==='Fel'){
+    const input=field(target,'Kommentar *',details[i]||'','textarea')
+    input.setAttribute('aria-label','Kommentar till '+q.text)
+    input.placeholder='Beskriv felet'
+    input.required=true;input.rows=2;input.maxLength=1000
+    input.oninput=()=>{details[i]=input.value;input.setCustomValidity(input.value.trim()?'':'Beskriv felet.')}
+    input.oninput()
+   }
   }
  }
  $('bar').max=required;$('bar').value=done;$('count').textContent=done+' av '+required
- $('warning').hidden=!a.includes('Fel');$('note').required=a.includes('Fel')
+ $('warning').hidden=!a.includes('Fel');$('note').required=false
 }
 function page(mode='form'){historyOpen=mode!=='form';$('toggle').textContent='Nytt kontrollkort';$('card').hidden=historyOpen;$('view').hidden=!historyOpen;$('view').replaceChildren();$('notice').textContent='';scrollTo(0,0)}
 function add(tag,t,parent=$('view'),fn){let e=document.createElement(tag);e.textContent=t;parent.append(e);if(fn)e.onclick=fn;return e}
@@ -862,7 +872,7 @@ const missing=formBlocks().flatMap(b=>b.questions).find(q=>!q.optional&&!a[q.ind
 let title=[$('day').value,types[type],$('machine').value,hasFault()?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
 const day=$('day').value,sender=$('sender').value.trim()||$('person').value.trim()
 let at=0
-const lines=visibleBlocks(cfg.groups[type]).flatMap(b=>[b.title,...b.questions.flatMap(q=>{const i=at++,answer=a[i];const extra=roadForm()&&(answer==='Fel'||b.type==='alcohol'||b.type==='service'&&answer!=='Nej')?reportDetails()[i]:'';return answer?[answer+' – '+q+(extra?' · '+extra:'')]:[]})])
+const lines=visibleBlocks(cfg.groups[type]).flatMap(b=>[b.title,...b.questions.flatMap(q=>{const i=at++,answer=a[i];const extra=answer==='Fel'||roadForm()&&(b.type==='alcohol'||b.type==='service'&&answer!=='Nej')?reportDetails()[i]:'';return answer?[answer+' – '+q+(extra?' · '+extra:'')]:[]})])
 let body=[title,'Rapportör: '+sender,'Operatör: '+$('person').value,'',...lines,'','Kommentar: '+($('note').value||'–')].join('\n')
 const hours=$('hours').value===''?null:Number($('hours').value)
 if(hours!==null)body+='\n'+meterName(cardUnit())+': '+hours
@@ -871,7 +881,7 @@ add('button','Ändra',$('view'),()=>page())
 add('button',ticket?'Skicka kontroll':'Spara kontroll',$('view'),async e=>{
  const btn=e.currentTarget;btn.disabled=true
  try{
-  const payload={objectId:chosen,details:roadForm()?reportDetails():{},meterUnit:cardUnit(),questionOrder:lists[type],hours,day,sender,version,group:cfg.groups[type].id,answers:a,driver:$('person').value.trim(),machine:$('machine').value.trim(),note:$('note').value}
+  const payload={objectId:chosen,details:reportDetails(),meterUnit:cardUnit(),questionOrder:lists[type],hours,day,sender,version,group:cfg.groups[type].id,answers:a,driver:$('person').value.trim(),machine:$('machine').value.trim(),note:$('note').value}
   if(ticket){
    await api('guestSend',{...payload,ticket})
    const fault=hasFault()
