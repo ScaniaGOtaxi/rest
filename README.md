@@ -22,10 +22,10 @@ Kör `node test.mjs` med Node.js 24 för att testa behörigheter och lösenordsb
 
 ## Gästkontroll
 
-Utan inloggning visas grupper, kontrollfrågor och aktiva objekts bilder, namn, nummer och mätarenheter. Föraren väljer objekt eller anger numret manuellt och skriver sitt namn. Uppgifterna är självrapporterade. En gäst får ett kort per start, giltigt i två timmar. Efter inskickning kan ett nytt kort påbörjas. Gäster ser inga sparade rapporter, förarlistor eller inaktiva objekt. Konton och behörigheter gäller som tidigare vid inloggning.
+Utan inloggning visas grupper, kontrollfrågor och aktiva objekts bilder, namn, nummer och mätarenheter. Användaren väljer ett synligt namn eller skriver sitt namn under Övrigt, väljer ett objekt och fortsätter till frågorna. Uppgifterna är självrapporterade. En gäst får ett kort per start, giltigt i två timmar. Efter inskickning kan ett nytt kort påbörjas. Gäster ser inga sparade rapporter, dolda namn eller inaktiva objekt. Konton och behörigheter gäller som tidigare vid inloggning.
 
 ## Menyer
-Efter inloggning öppnas Kontrollkort som standard. Kontrollkort visar inskickade kontroller. Förarnas kontrollkort öppnar formuläret. Superadmin kan under Menyordning flytta grupper och menyval och dölja flikar separat för dator och mobil. Dolda flikar kan nås via direktlänk med rätt behörighet. Inställningar för logotypen finns i sidhuvudet.
+Efter inloggning öppnas Kontrollkort som standard. Kontrollkort visar inskickade kontroller. Nytt kontrollkort öppnar formuläret. Superadmin kan under Menyordning flytta grupper och menyval och dölja flikar separat för dator och mobil. Dolda flikar kan nås via direktlänk med rätt behörighet. Inställningar för logotypen finns i sidhuvudet.
 
 ## Maskintimmar och översikt
 

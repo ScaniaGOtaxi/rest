@@ -179,7 +179,7 @@ async function handle(r,env){
    const vehicles=config.vehicles.filter(v=>!v.status||v.status==='active').map(v=>({
     id:v.id,group:v.group,model:v.model,name:v.name,picture:v.picture,unit:v.unit,hasPhoto:photos.has(v.id)
    }))
-   return json({version,ticket,vehicles,schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),roadForm:!!g.roadForm,mixedUnits:config.vehicles.some(v=>v.group===g.id&&(!v.status||v.status==='active')&&effectiveUnit(g,v)!==effectiveUnit(g)),hours:hasHours(g),meterUnit:unitOf(g)}))})
+   return json({version,ticket,vehicles,drivers:config.drivers.filter(n=>!config.hiddenDrivers?.includes(n)),schedule:(config.schedule||[]).map(r=>({date:r.date})),groups:config.groups.map(g=>({id:g.id,name:g.name,questions:g.questions,blocks:activeSections(g),roadForm:!!g.roadForm,mixedUnits:config.vehicles.some(v=>v.group===g.id&&(!v.status||v.status==='active')&&effectiveUnit(g,v)!==effectiveUnit(g)),hours:hasHours(g),meterUnit:unitOf(g)}))})
   }
   check(typeof d.ticket==='string'&&/^[a-f0-9]{64}$/.test(d.ticket),400)
   if(action==='guestImage'){

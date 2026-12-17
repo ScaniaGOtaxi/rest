@@ -263,29 +263,61 @@ body.showGuide main,body.showGuide #toggle,body.showGuide #account{display:none!
 @media(max-width:800px){#guide{padding:14px}.guideGrid,#guide .share{grid-template-columns:1fr}.guideTools button{flex:auto;font-size:14px}}
 @media print{body.showGuide header,#guide button,#guideIndex,#guideResult,.guideTools,.qr a{display:none!important}.guideGrid{display:block}#guide details,#guide section{break-inside:avoid;box-shadow:none}}
 #card [hidden]{display:none!important}
-#card #picker{grid-column:1/-1}
-#card>fieldset{min-width:0;margin:0 0 16px;padding:clamp(15px,2vw,28px);background:white;border:1px solid #d1d7e0;border-radius:14px}
-#picker .pickerStart{display:flex;align-items:end;gap:22px;flex-wrap:wrap}
-#picker label{margin:0;font-size:15px}
-#picker input{margin-bottom:0}
-#groupTiles,#groupTiles button{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#groupTiles{margin-top:7px}
-#groupTiles button{font-weight:650;min-height:48px}
-#groupTiles small{color:inherit;font-weight:400}
-#groupTiles button[aria-pressed=true]{color:white;background:#242c37;box-shadow:inset 0 -4px #ff8c32}
-#objectArea{margin-top:20px;border-top:1px solid #d1d7e0;padding-top:16px}
-#objectTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:16px;margin:12px 0}
-#objectTiles button{display:grid;width:100%;text-align:center;gap:6px;background:white;padding:16px;color:#242c37;overflow-wrap:anywhere}
-#objectTiles button:hover{border-color:#ff8c32}
-#objectTiles img,#selectedObject img{width:100%;height:clamp(180px,23vw,300px);object-fit:contain;min-width:0}
-#objectTiles strong,#selectedObject h2{font-size:22px;margin:0}
-#objectTiles span,#pickedNumber{font-size:19px;color:#4e5e75;font-weight:650}
-#selectedArea,#selectedObject{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-#selectedObject{flex:1;min-width:0;overflow-wrap:anywhere}
-#selectedObject img{max-width:380px;height:210px}
-#selectedArea label{flex:1}
-#selectedObject:focus,#objectList:focus{outline:none}
-@media(max-width:700px){#selectedArea,#selectedObject,#picker .pickerStart{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}#selectedObject{text-align:center}#selectedObject img{margin:auto}#groupTiles{gap:6px}#groupTiles button{padding:10px;flex:1;justify-content:center}#groupTiles small{display:none}}
+#card #cardIntro,.cardSteps,#firstStep{grid-column:1/-1}
+#cardIntro h1{margin:.25em 0;font-size:clamp(23px,2.4vw,36px);line-height:1.2}
+#cardIntro>small{font-weight:700;letter-spacing:1.6px}
+#state{background:#e0e5eb;padding:12px;border-radius:8px;font-size:14px}
+.cardSteps{display:flex;list-style:none;padding:15px;margin:16px 0;gap:20px;align-items:center;background:white;border:1px solid #cbd4e4;border-radius:12px;counter-reset:step;font-size:14px}
+.cardSteps li{display:flex;align-items:center;gap:7px;counter-increment:step}
+.cardSteps li:before{content:counter(step);display:grid;place-items:center;width:27px;height:27px;flex:none;border-radius:50%;background:#e0e5eb;font-weight:bold}
+.cardSteps [aria-current]{font-weight:700}
+.cardSteps [aria-current]:before{background:#242c37;color:white;box-shadow:0 0 0 2px #ff8c32}
+#firstStep{display:grid;grid-template-columns:minmax(0,3fr) minmax(250px,1fr);align-items:start;gap:20px}
+#firstStep>div{min-width:0}
+#firstStep section,#card>fieldset{min-width:0;margin:0 0 16px;padding:clamp(14px,2vw,28px);background:white;border:1px solid #cbd4e4;border-radius:14px}
+#firstStep h2{margin:0;font-size:21px}
+#firstStep p{font-size:14px;margin:6px 0 18px}
+#firstStep .routine li{margin:14px 0}
+.routine ul{padding:0;list-style:none}
+.routine li:before{content:'✓';margin-right:9px;color:#00664f}
+.pickerStart{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#picker label{margin:0;font-size:14px}
+#picker input,#picker select{display:block;width:100%;height:46px;min-width:0;font-size:16px;padding:8px;margin:6px 0}
+.fleetHeading,.stepButtons{display:flex;align-items:center;gap:10px;margin:18px 0 12px}
+.stepButtons{justify-content:space-between}
+#fleetTotal,#objectTiles small{background:#e0e5eb;color:#3a4554;border-radius:20px;padding:3px 9px;font-size:12px}
+#objectTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(258px,100%),1fr));gap:12px}
+#objectTiles button{position:relative;display:flex;flex-direction:column;align-items:start;text-align:left;gap:5px;aspect-ratio:1;width:100%;padding:14px;border:1px solid #b4becd;background:white;color:#242c37;overflow-wrap:anywhere}
+#objectTiles button:after{content:'';position:absolute;top:10px;right:10px;width:15px;height:15px;border:1px solid #93a2b7;border-radius:50%;background:white}
+#objectTiles button[aria-pressed=true]{border-color:#ff8c32;box-shadow:inset 0 0 0 2px #ff8c32;background:#fff7f0}
+#objectTiles button[aria-pressed=true]:after{background:#ff8c32;border-color:#242c37;box-shadow:inset 0 0 0 3px white}
+#objectTiles img{object-fit:contain;flex:1;min-height:0;width:100%;height:0}
+#objectTiles strong{font-size:18px;line-height:1.2;max-width:100%}
+#objectTiles span{font-size:14px;max-width:100%}
+#manualEntry{box-shadow:none;padding:10px 0 0;border:0;margin:14px 0 0}
+#manualEntry summary{font-weight:400;font-size:14px}
+#pickError{color:#ab302c}
+#pickError:empty{display:none}
+#selectedObject img{width:100%;height:210px;object-fit:contain}
+@media(max-width:900px){#firstStep{display:block}.routine{display:none}}
+@media(max-width:1100px){#objectTiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ #objectTiles{gap:8px}
+ .stepButtons{position:sticky;bottom:0;background:#edeff3;padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin-top:0;z-index:2}
+ #cancelGuest{margin-bottom:10px;font-size:14px;padding:8px 12px}
+ #objectTiles button{padding:8px;gap:3px;min-height:146px}
+ #objectTiles strong{font-size:15px}
+ #objectTiles span,#objectTiles small{font-size:12px}
+ #objectTiles button:after{width:12px;height:12px;top:5px;right:5px}
+ .cardSteps{padding:12px 9px;gap:6px;font-size:11px;justify-content:space-between}
+ .cardSteps li{gap:4px;line-height:1.2}
+ .cardSteps li:before{width:19px;height:19px}
+ #cardIntro>p{display:none}
+ #state{font-size:12px;padding:8px;margin-top:8px}
+ .pickerStart{gap:6px}
+ #picker input,#picker select{padding:4px;font-size:16px}
+}
+@media(max-width:380px){.pickerStart{grid-template-columns:1fr}}
 header nav{gap:8px}
 #installActions:not([hidden]),#appMenu{display:flex;align-items:center;gap:4px}
 #appMenu{gap:10px}
@@ -355,7 +387,7 @@ header nav{gap:8px}
 <form method="dialog"><button id="dismissInstall">Dölj installationsknappen</button><button>Stäng</button></form>
 </dialog><main><div role="status" id="notice"></div><div role="alert" id="error"></div>
 <section id="guestPanel" hidden><h1>Daglig kontroll</h1>
-<p>Fyll i och skicka ett kontrollkort utan lösenord. Välj datum, grupp och objekt. Skriv ditt namn och besvara frågorna.</p>
+<p>Fyll i och skicka ett kontrollkort utan lösenord. Välj datum, användare och fordon. Fortsätt till kontrollpunkterna.</p>
 <button class="primary" id="guestStart">Gör kontroll utan inloggning</button></section>
 <button hidden id="cancelGuest">Avbryt och gå tillbaka</button>
 <form hidden id="login"><section><h1 id="heading">Logga in</h1>
@@ -374,18 +406,29 @@ header nav{gap:8px}
 <p>Efter bytet behöver du logga in igen på alla enheter.</p>
 <div id="changeError" role="alert"></div>
 <button id="cancelChange" type="button">Avbryt</button><button id="savePassword" class="primary">Spara lösenord</button>
-</form></dialog><form hidden id="card"><small id="state"></small><h1>Kontrollkort</h1>
-<section id="picker">
-<div class="pickerStart"><label>1. Datum *<input required type="date" autocomplete="off" id="day"></label>
-<div><strong>2. Välj fordonsgrupp</strong><div id="groupTiles"></div></div></div>
-<div id="objectArea" hidden>
-<div id="objectList" tabindex="-1"><strong>3. Välj objekt</strong><div id="objectTiles"></div>
-<button type="button" id="enterNumber">Ange nummer manuellt</button></div>
-<div id="selectedArea" hidden><div id="selectedObject" tabindex="-1"></div>
-<label>Registrering / maskinnummer<input required maxlength="100" id="machine" placeholder="Ange nummer"></label>
-<button type="button" id="changeObject">Byt objekt</button></div></div></section>
-<fieldset id="driverArea" hidden><legend>Kontrolluppgifter</legend><div>
-<label>Förare<input required maxlength="100" list="people" id="person" placeholder="Välj eller skriv namn"><datalist id="people"></datalist></label></div>
+</form></dialog><form hidden id="card"><div id="cardIntro"><small>DAGLIG TILLSYN · QFSR</small><h1>Ett tryggt arbetsskift börjar här.</h1><p>Kontrollera ditt fordon och samla allt på ett kontrollkort.</p><div id="state"></div></div>
+<ol class="cardSteps" id="cardSteps"><li>Fordon &amp; användare</li><li>Kontrollpunkter</li><li>Granska &amp; spara</li></ol>
+<div id="firstStep">
+<div><section id="picker">
+<h2>Vem kör idag?</h2><p>Börja med datum och användare. Välj sedan ditt fordon.</p>
+<div class="pickerStart">
+<label>Datum *<input required type="date" autocomplete="off" id="day"></label>
+<label>Användare *<select required id="people"></select></label>
+<label hidden>Ditt namn *<input maxlength="100" id="person" placeholder="För- och efternamn"></label>
+</div>
+<div class="fleetHeading"><h2>Välj fordon</h2><span id="fleetTotal"></span></div>
+<div id="objectTiles"></div>
+<details id="manualEntry"><summary>Ange nummer manuellt</summary>
+<label>Fordonsgrupp<select id="manualGroup"></select></label>
+<label>Registrering / maskinnummer<input maxlength="100" id="machine" placeholder="Ange nummer"></label></details>
+<p id="pickError" role="alert"></p>
+</section>
+<div class="stepButtons"><small>* Obligatoriska uppgifter</small><button type="submit" class="primary" id="continueCard">Fortsätt →</button></div>
+</div>
+<section class="routine"><h2>Din dagliga säkerhetsrutin</h2><p>Ta en minut för säkerheten innan du börjar arbeta.</p><ul><li>Välj ditt fordon</li><li>Gå igenom kontrollpunkterna</li><li>Dokumentera avvikelser</li><li>Skicka kontrollkortet</li></ul><p>Rapportera säkerhetsbrister direkt till ansvarig enligt era rutiner.</p></section>
+</div>
+<fieldset id="driverArea" hidden disabled>
+<button type="button" id="changeObject">← Tillbaka</button><div id="selectedObject"></div>
 <label>Rapportör<select id="sender"></select></label><span id="meterHome"></span><label id="hourLabel">Maskintimmar (valfritt)<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i km eller timmar"></label></fieldset>
 <fieldset id="questionsArea" hidden><div class="line"><strong>Kontrollpunkter</strong><b id="count"></b></div><progress id="bar"></progress>
 <p>Följ maskinens manual och arbetsplatsens kontrollrutiner.</p>
@@ -493,14 +536,12 @@ function init(){
  const restored=cfg.vehicles.find(v=>isActiveVehicle(v)&&v.group===draft.group&&v.name===draft.machine&&(!draft.objectId||v.id===draft.objectId))
  chosen=restored?.id||''
  manual=selectedGroup&&!chosen&&!draft.objectId&&!!draft.machine
- $('people').replaceChildren(...driverNames().filter(n=>!cfg.hiddenDrivers?.includes(n)).map(n=>new Option(n,n)),...(!me?[]:[new Option('Övrigt','Övrigt')]))
-
  $('sender').replaceChildren(...users.map(u=>new Option(u.name,u.name)))
  draft.sender=ticket?'Gäst (ej inloggad)':users.some(u=>u.name===draft.sender)?draft.sender:me.name
  fields.forEach(k=>$(k).value=k==='day'?'':draft[k]||'')
  if(roadForm()&&$('hours').value)meterOn=true
- $('day').max=today();$('state').textContent=draft.a?'Utkast återställt. Välj datum igen.':'Rapporter sparas på servern';if(!chosen&&!manual){resetAnswers();$('machine').value=''}selectGroup()}
-function saveDraft(){if(ticket)return;$('notice').textContent='';$('state').textContent=write('draft',{objectId:chosen,group:selectedGroup?cfg.groups[type].id:null,snapshot:lists[type],a,details,repeats,meterOn,...Object.fromEntries(fields.filter(k=>k!=='day').map(k=>[k,$(k).value]))})?'Utkast sparat på enheten':'Utkast ej sparat'}
+ $('day').max=today();$('state').textContent=draft.a?'Utkast återställt. Välj datum igen.':'Rapporter sparas på servern';if(!chosen&&!manual){resetAnswers();$('machine').value=''}initUsers();selectGroup()}
+function saveDraft(){if(ticket)return;$('notice').textContent='';$('state').textContent=write('draft',{objectId:chosen,group:selectedGroup?cfg.groups[type].id:null,snapshot:lists[type],a,details,repeats,meterOn,...Object.fromEntries(fields.filter(k=>k!=='day').map(k=>[k,k==='machine'&&chosen?cfg.vehicles.find(v=>v.id===chosen)?.name:$(k).value]))})?'Utkast sparat på enheten':'Utkast ej sparat'}
 $('card').oninput=saveDraft
 function formBlocks(){
  let i=0
@@ -616,7 +657,7 @@ function draw(){
  $('bar').max=required;$('bar').value=done;$('count').textContent=done+' av '+required
  $('warning').hidden=!a.includes('Fel');$('note').required=a.includes('Fel')
 }
-function page(mode='form'){historyOpen=mode!=='form';$('toggle').textContent='Förarnas kontrollkort';$('card').hidden=historyOpen;$('view').hidden=!historyOpen;$('view').replaceChildren();$('notice').textContent='';scrollTo(0,0)}
+function page(mode='form'){historyOpen=mode!=='form';$('toggle').textContent='Nytt kontrollkort';$('card').hidden=historyOpen;$('view').hidden=!historyOpen;$('view').replaceChildren();$('notice').textContent='';scrollTo(0,0)}
 function add(tag,t,parent=$('view'),fn){let e=document.createElement(tag);e.textContent=t;parent.append(e);if(fn)e.onclick=fn;return e}
 function downloadFile(data,name,type){
  const link=document.createElement('a')
@@ -645,13 +686,13 @@ function exportCards(rows,format){
  const name='QFSR-'+today()
  const ids=new Set(rows.map(c=>c.id))
  const log=actions.filter(a=>ids.has(a.report))
- const data=[['Kort','Datum','Fordonsgrupp','Fordon','Förare','Rapportör','Mätarställning','Enhet','Status','Fel','Åtgärder','Senast','Av','Kommentar'],...rows.map(c=>{
+ const data=[['Kort','Datum','Fordonsgrupp','Fordon','Användare','Rapportör','Mätarställning','Enhet','Status','Fel','Åtgärder','Senast','Av','Kommentar'],...rows.map(c=>{
   const updates=log.filter(a=>a.report===c.id)
   return [c.id,c.day,c.group,c.machine,c.driver,c.sender,c.hours??'',Number.isFinite(c.hours)?unitOf(c):'',statusOf(c),c.body.split('\n').filter(l=>l.startsWith('Fel – ')).join(', '),updates.length,updates[0]?.created||'',updates[0]?.author||'',c.note]
  })]
  const text=rows.map(c=>[c.body,statusOf(c),...log.filter(a=>a.report===c.id).map(a=>[a.created,a.author,a.status,a.note].join(' · '))].join('\n')).join('\n\n')
  if(format==='csv')return csvFile(data,name)
- if(format==='xlsx')return downloadFile(workbook(data,[['Kort','Datum','Fordon','Förare','Grupp','Rapportör','Status','Åtgärd','Av','Sparad'],...log.map(a=>{
+ if(format==='xlsx')return downloadFile(workbook(data,[['Kort','Datum','Fordon','Användare','Grupp','Rapportör','Status','Åtgärd','Av','Sparad'],...log.map(a=>{
   const c=rows.find(c=>c.id===a.report)
   return [c.id,c.day,c.machine,c.driver,c.group,c.sender,a.status,a.note,a.author,a.created]
  })]),name+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -677,7 +718,7 @@ function showHistory(){
  const filters=add('form','',root);filters.className='dashFilters'
  const from=field(filters,'Från'),to=field(filters,'Till');from.type=to.type='date'
  const vehicle=pick(filters,'Fordon',[['','Alla fordon']])
- const driver=pick(filters,'Förare',[['','Alla förare']])
+ const driver=pick(filters,'Användare',[['','Alla användare']])
  const status=pick(filters,'Status',[['','Alla'],['Öppet','Öppna fel'],['Pågår','Pågår'],['Åtgärdat','Åtgärdade'],['Inga fel','Inga fel']])
  add('button','Filtrera',filters).className='navy'
  const reset=add('button','Rensa filter',root,()=>{filters.reset();apply()});reset.hidden=true
@@ -788,7 +829,7 @@ function showHistory(){
   reset.hidden=![from,to,vehicle,driver,status].some(x=>x.value)
   rows=cards.filter(c=>(!from.value||c.day>=from.value)&&(!to.value||c.day<=to.value)&&(!vehicle.value||machineKey(c)===vehicle.value)&&(!driver.value||driver.value===c.driver)&&(!status.value||status.value===statusOf(c)))
   stats.replaceChildren()
-  for(const [caption,total] of [['Inskickade kort',rows.length],['Kort med öppna fel',rows.filter(c=>c.failed&&statusOf(c)!=='Åtgärdat').length],['Fordon kontrollerade',new Set(rows.map(machineKey)).size],['Förare rapporterade',new Set(rows.map(c=>norm(c.driver)).filter(Boolean)).size]]){
+  for(const [caption,total] of [['Inskickade kort',rows.length],['Kort med öppna fel',rows.filter(c=>c.failed&&statusOf(c)!=='Åtgärdat').length],['Fordon kontrollerade',new Set(rows.map(machineKey)).size],['Användare rapporterade',new Set(rows.map(c=>norm(c.driver)).filter(Boolean)).size]]){
    const box=add('div','',stats);add('strong',total,box);add('span',caption,box)
   }
   days()
@@ -809,6 +850,7 @@ function showHistory(){
 }
 
 $('card').onsubmit=e=>{e.preventDefault()
+if(!$('firstStep').hidden){continueCard();return}
 if($('reviewCard').hidden)return
 for(let k of fields){if($(k).required&&!$(k).value.trim()){$(k).focus();return}}
 const missing=formBlocks().flatMap(b=>b.questions).find(q=>!q.optional&&!a[q.index]);if(missing){$('items').querySelector('[data-index="'+missing.index+'"] button, [data-index="'+missing.index+'"] input').focus();alert('Besvara alla kontrollpunkter.');return}
@@ -819,7 +861,7 @@ const lines=visibleBlocks(cfg.groups[type]).flatMap(b=>[b.title,...b.questions.f
 let body=[title,'Rapportör: '+sender,'Operatör: '+$('person').value,'',...lines,'','Kommentar: '+($('note').value||'–')].join('\n')
 const hours=$('hours').value===''?null:Number($('hours').value)
 if(hours!==null)body+='\n'+meterName(cardUnit())+': '+hours
-page('review');add('h1','Granska kontrollen');add('pre',body,add('section',''));if(hasFault())add('aside',$('warning').textContent)
+page('review');const progress=$('cardSteps').cloneNode(true);progress.removeAttribute('id');progress.querySelector('[aria-current]').removeAttribute('aria-current');progress.lastElementChild.setAttribute('aria-current','step');$('view').append(progress);add('h1','Granska ditt kontrollkort');add('pre',body,add('section',''));if(hasFault())add('aside',$('warning').textContent)
 add('button','Ändra',$('view'),()=>page())
 add('button',ticket?'Skicka kontroll':'Spara kontroll',$('view'),async e=>{
  const btn=e.currentTarget;btn.disabled=true
@@ -869,7 +911,7 @@ async function start(){
    try{
     const data=await api('guestStart')
     ticket=data.ticket;version=data.version
-    cfg={groups:data.groups,drivers:[],vehicles:data.vehicles,schedule:data.schedule||[]}
+    cfg={groups:data.groups,drivers:data.drivers||[],vehicles:data.vehicles,schedule:data.schedule||[]}
     types=data.groups.map(g=>g.name);lists=data.groups.map(g=>g.questions)
     users=[{name:'Gäst (ej inloggad)'}];photos=data.vehicles.filter(v=>v.hasPhoto).map(v=>v.id)
     $('login').reset();$('login').hidden=$('guestPanel').hidden=true
@@ -1005,7 +1047,7 @@ const tabs={
  sheet:['Rapportkalkylark',sheet,'report-sheet'],cards:['Kontrollkort',showHistory,'overview'],
  faults:['Fel & åtgärder',faults,'maintenance'],fleet:['Fordon & bilder',fleet,'settings'],
  groups:['Fordonsgrupper',groups,'groups'],questions:['Kontrollfrågor',questions,'questions'],
- drivers:['Förare',drivers,'drivers'],admins:['Administratörer',accounts,'accounts'],
+ drivers:['Användare',drivers,'drivers'],admins:['Administratörer',accounts,'accounts'],
  order:['Menyordning',order,'menu-layout'],settings:['Inställningar',settings,'logo']
 }
 const smallScreen=matchMedia('(max-width: 860px)')
@@ -1135,16 +1177,6 @@ function cardUnit(){
 
  return effectiveUnit(group,cfg.vehicles.find(v=>v.group===group.id&&norm(v.name)===norm($('machine').value)))
 }
-$('machine').oninput=()=>{
- if(!manual)return
- if(!canSwitch()){$('machine').value=$('pickedNumber').textContent;return}
- resetAnswers()
- $('pickedNumber').textContent=$('machine').value
- const ready=!!$('machine').value.trim()
- $('driverArea').hidden=$('questionsArea').hidden=$('reviewCard').hidden=!ready
- $('driverArea').disabled=$('questionsArea').disabled=!ready
- syncHours();if(ready)draw()
-}
 function syncHours(){
  $('hours').dataset.unit=cardUnit()
  $('hourLabel').hidden=cardUnit()==='none'
@@ -1182,7 +1214,7 @@ function pickButton(parent,text,fn){
  const b=add('button',text,parent,fn);b.type='button';return b
 }
 function objectImage(parent,v){
- const img=add('img','',parent);img.alt=objectTitle(v)+' · '+v.name
+ const img=add('img','',parent);img.alt=''
  img.src=standardImage(v)
  if(photos.includes(v.id))api(ticket?'guestImage':'image',{id:v.id,ticket}).then(r=>{
   if(img.isConnected&&r.image)img.src=r.image
@@ -1195,73 +1227,99 @@ function resetAnswers(){
 function canSwitch(){
  return !(a.some(x=>x&&x!=='Nej')||$('note').value||$('hours').value||Object.values(details).some(Boolean))||confirm('Byta objekt och rensa svar, mätarställning och kommentarer?')
 }
-function chooseGroup(i){
- if(selectedGroup&&type===i)return
- if(!$('day').reportValidity()||!canSwitch())return
- resetAnswers();type=i;selectedGroup=true;chosen='';manual=false;$('machine').value=''
- selectGroup();saveDraft()
+function initUsers(){
+ const names=driverNames().filter(n=>!cfg.hiddenDrivers?.includes(n))
+ $('people').replaceChildren(new Option('Välj…',''),...names.map(n=>new Option(n,n)),new Option('Övrigt','__other__'))
+ $('people').value=names.includes(draft.person)?draft.person:draft.person?'__other__':''
+ syncPerson()
 }
-function chooseObject(v){
- if(!$('day').reportValidity())return
- if((chosen||manual)&&!canSwitch())return
- resetAnswers();chosen=v?.id||'';manual=!v;$('machine').value=v?.name||''
- selectGroup();saveDraft()
- if(manual)$('machine').focus()
- else{
-  $('selectedObject').focus({preventScroll:true})
-  $('selectedArea').scrollIntoView({block:'start'})
+function syncPerson(){
+ const other=$('people').selectedIndex===$('people').length-1
+ $('person').parentElement.hidden=!other
+ $('person').required=other
+ if(!other)$('person').value=$('people').value
+ $('person').setCustomValidity('')
+}
+$('people').onchange=()=>{
+ $('person').value=''
+ syncPerson();saveDraft()
+ if($('person').required)$('person').focus()
+}
+$('person').oninput=()=>$('person').setCustomValidity('')
+function showStep(step){
+ for(const [i,el] of Array.from($('cardSteps').children).entries()){
+  if(i===step)el.setAttribute('aria-current','step')
+  else el.removeAttribute('aria-current')
  }
+ $('firstStep').hidden=step!==0
+ $('driverArea').hidden=$('questionsArea').hidden=$('reviewCard').hidden=step!==1
+ $('driverArea').disabled=$('questionsArea').disabled=$('reviewCard').disabled=step!==1
+ $('continueCard').disabled=step!==0
 }
 function selectGroup(){
- const groups=$('groupTiles'),gallery=$('objectTiles'),summary=$('selectedObject')
- groups.replaceChildren();gallery.replaceChildren();summary.replaceChildren()
+ const gallery=$('objectTiles')
+ gallery.replaceChildren()
  const active=cfg.vehicles.filter(isActiveVehicle)
- const group=cfg.groups[type]
- const available=active.filter(v=>v.group===group.id)
- const picked=available.find(v=>v.id===chosen)
- const ready=!!picked||manual&&!!$('machine').value.trim()
- cfg.groups.forEach((g,i)=>{
-  const count=active.filter(v=>v.group===g.id).length
-  const sameTitle=cfg.groups.filter(other=>groupTitle(other)===groupTitle(g)&&active.some(v=>v.group===other.id))
-  if(!count&&sameTitle.length&&!(selectedGroup&&type===i))return
-  const b=pickButton(groups,sameTitle.length>1?g.name:groupTitle(g),()=>chooseGroup(i))
-  b.setAttribute('aria-pressed',selectedGroup&&type===i)
-  if(count)add('small',String(count),b)
-  b.setAttribute('aria-label',b.firstChild.textContent)
- })
- $('objectArea').hidden=!selectedGroup
- $('objectList').hidden=!!picked||manual
- $('selectedArea').hidden=!picked&&!manual
- $('machine').parentElement.hidden=!manual
- $('machine').readOnly=!manual
-
- $('driverArea').hidden=$('questionsArea').hidden=$('reviewCard').hidden=!ready
- $('driverArea').disabled=$('questionsArea').disabled=!ready
- if(!selectedGroup)return
- if(picked||manual){
-  if(picked)objectImage(summary,picked)
-  else objectImage(summary,{name:'',group:group.id})
-  const text=add('div','',summary)
-  add('small','Valt objekt',text)
-  add('h2',picked?objectTitle(picked):groupTitle(group),text)
-  add('strong',picked?.name||$('machine').value,text).id='pickedNumber'
- }else{
-  for(const v of available){
-   const b=pickButton(gallery,'',()=>chooseObject(v))
-   objectImage(b,v)
-   add('strong',objectTitle(v),b);add('span',v.name,b)
-  }
-  if(!available.length)add('p','Inga aktiva objekt i gruppen. Ange numret manuellt.',gallery)
+ const rank=v=>cfg.groups.findIndex(g=>g.id===v.group)
+ active.sort((x,y)=>rank(x)-rank(y))
+ $('fleetTotal').textContent=active.length+' fordon'
+ $('manualGroup').replaceChildren(new Option('Välj…',''),...cfg.groups.map((g,i)=>new Option(g.name,String(i))))
+ $('manualEntry').open=manual||!active.length
+ $('manualGroup').value=manual?String(type):''
+ for(const v of active){
+  const button=pickButton(gallery,'',()=>{
+   if(chosen===v.id||!canSwitch())return
+   resetAnswers();chosen=v.id;type=rank(v);selectedGroup=true;manual=false
+   $('manualGroup').value='';$('manualEntry').open=false
+   $('machine').value='';markSelection();saveDraft()
+  })
+  button.dataset.object=v.id
+  objectImage(button,v)
+  add('strong',objectTitle(v),button)
+  add('span',v.name,button)
+  add('small',groupTitle(cfg.groups[rank(v)]),button)
  }
- syncHours()
- if(ready)draw()
- else $('items').replaceChildren()
+ if(!manual)$('machine').value=''
+ markSelection()
+ showStep(0)
 }
-$('enterNumber').onclick=()=>chooseObject(null)
+function markSelection(){
+ for(const button of $('objectTiles').children)button.setAttribute('aria-pressed',String(button.dataset.object===chosen))
+ $('pickError').textContent=''
+}
+$('manualGroup').onchange=()=>{
+ if(!canSwitch()){$('manualGroup').value=manual?String(type):'';return}
+ resetAnswers();chosen='';manual=true;selectedGroup=$('manualGroup').value!==''
+ type=Number($('manualGroup').value)
+ markSelection();saveDraft()
+}
+$('machine').oninput=()=>{
+ if(!canSwitch()){$('machine').value=$('machine').dataset.previous||'';return}
+ $('machine').dataset.previous=$('machine').value
+ resetAnswers();chosen='';manual=true;selectedGroup=$('manualGroup').value!==''
+ markSelection()
+}
+function continueCard(){
+ if(!$('person').value.trim()){
+  $('person').setCustomValidity('Ange ditt namn.');$('person').reportValidity();return
+ }
+ const picked=cfg.vehicles.find(v=>v.id===chosen&&isActiveVehicle(v))
+ if(!picked&&(!manual||!selectedGroup||!$('machine').value.trim())){
+  $('pickError').textContent='Välj ett fordon eller ange grupp och nummer manuellt.'
+  $('pickError').scrollIntoView({block:'center'});return
+ }
+ if(picked)$('machine').value=picked.name
+ const obj=picked||{group:cfg.groups[type].id,name:$('machine').value.trim()}
+ const summary=$('selectedObject');summary.replaceChildren()
+ objectImage(summary,obj)
+ add('h2',objectTitle(obj)+' · '+obj.name,summary)
+ add('p',$('day').value+' · '+$('person').value,summary)
+ showStep(1);syncHours();draw();saveDraft()
+ $('cardSteps').scrollIntoView({block:'start'})
+}
 $('changeObject').onclick=()=>{
- if(!canSwitch())return
- resetAnswers();chosen='';manual=false;$('machine').value=''
- selectGroup();saveDraft();$('objectList').focus()
+ if(!manual)$('machine').value=''
+ showStep(0);$('cardSteps').scrollIntoView({block:'start'})
 }
 function groups(){
  const box=panel('Fordonsgrupper')
@@ -1332,7 +1390,7 @@ function bindQuestionEditor(){
   try{
    const response=await api('config',{config:next,version})
    version=response.version;cfg=next;lists=cfg.groups.map(g=>g.questions)
-   result.textContent='Sektioner och frågor har sparats. Förarna ser ändringarna när de laddar om sidan.'
+   result.textContent='Sektioner och frågor har sparats. Användarna ser ändringarna när de laddar om sidan.'
   }catch(err){result.textContent=err.message}finally{save.disabled=false}
  }
 }
@@ -1350,16 +1408,16 @@ function driverNames(){
 function drivers(){
  page('panel')
  const box=add('section','');box.className='driver-manager'
- const form=add('form','',box),name=field(form,'Nytt förarnamn')
+ const form=add('form','',box),name=field(form,'Nytt namn')
  name.placeholder='Till exempel Anna Andersson';name.required=true
- add('button','+ Lägg till förare',form)
- const filter=add('div','',box),search=field(filter,'Sök förare')
+ add('button','+ Lägg till användare',form)
+ const filter=add('div','',box),search=field(filter,'Sök användare')
  search.type='search';search.placeholder='Sök på namn'
  const count=add('span','',filter),message=add('span','',box),list=add('main','',box)
  message.role='status'
  const help=add('details','',box)
  add('summary','Visa hjälp',help)
- add('p','Synliga namn föreslås på kontrollkortet för inloggade. För Övrigt kan föraren skriva sitt eget namn. Ändringar påverkar inte tidigare rapporter eller inloggningskonton.',help)
+ add('p','Synliga namn visas i kontrollkortet även för gäster. Under Övrigt kan du skriva ett eget namn. Ändringar påverkar inte tidigare rapporter eller inloggningskonton.',help)
  let busy=false,editing=null
  async function change(old,value,toggle=false){
   if(busy)return
@@ -1370,7 +1428,7 @@ function drivers(){
    if(old!==null)next.drivers=next.drivers.filter(n=>n!==old)
    if(value!==null){
     value=value.trim().replace(/\s+/g,' ')
-    if(!value||norm(value)==='övrigt'||next.drivers.some(n=>norm(n)===norm(value)))throw Error('Ange ett unikt förarnamn. Övrigt är reserverat.')
+    if(!value||norm(value)==='övrigt'||next.drivers.some(n=>norm(n)===norm(value)))throw Error('Ange ett unikt namn. Övrigt är reserverat.')
     next.drivers.push(value)
     if(toggle?!wasHidden:wasHidden)hidden.add(value)
    }
@@ -1392,7 +1450,7 @@ function drivers(){
    if(!norm(n).includes(norm(search.value)))continue
    const row=add('div','',list);row.className='driver-row'
    if(editing===n){
-    const input=add('input','',row);input.value=n;input.maxLength=100;input.ariaLabel='Förarnamn'
+    const input=add('input','',row);input.value=n;input.maxLength=100;input.ariaLabel='Namn'
     const save=()=>change(n,input.value),cancel=()=>{editing=null;render()}
     add('button','Spara',row,save);add('button','Avbryt',row,cancel)
     input.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')cancel()}
@@ -1403,7 +1461,7 @@ function drivers(){
    if(hidden.has(n))add('small','Dold',title)
    add('button','Redigera',row,()=>{editing=n;render()})
    add('button',hidden.has(n)?'Visa':'Dölj',row,()=>change(n,n,true))
-   add('button','Ta bort',row,()=>{if(confirm('Ta bort '+n+' från förarlistan? Tidigare rapporter behålls.'))change(n,null)})
+   add('button','Ta bort',row,()=>{if(confirm('Ta bort '+n+' från namnlistan? Tidigare rapporter behålls.'))change(n,null)})
   }
   if(!list.children.length)add('p','Inga träffar.',list)
  }
@@ -1653,7 +1711,7 @@ function sheet(){
  const typeOf=c=>c.meterOnly?'Mätarrapport':'Daglig tillsyn'
  const all=[...cards,...readings.filter(c=>c.meterOnly)]
  const fields=[
-  ['Datum',c=>c.day],['Fordon / maskin',c=>c.machine],['Förare',c=>c.driver],['Kommentarer',c=>c.note],['Kontrolltyp',typeOf],
+  ['Datum',c=>c.day],['Fordon / maskin',c=>c.machine],['Användare',c=>c.driver],['Kommentarer',c=>c.note],['Kontrolltyp',typeOf],
   ['Öppna',c=>Number(statusOf(c)==='Öppet')],['Pågår',c=>Number(statusOf(c)==='Pågår')],['Åtgärdade',c=>Number(statusOf(c)==='Åtgärdat')],
   ['Mätarställning',c=>c.hours??''],['Enhet',c=>Number.isFinite(c.hours)?unitOf(c):''],['Fordonsgrupp',c=>c.group],['Rapportör',c=>c.sender],
   ['Status',c=>c.meterOnly?'Avläst':statusOf(c)],['Senaste åtgärd',c=>actions.find(x=>x.report===c.id)?.note||'']
