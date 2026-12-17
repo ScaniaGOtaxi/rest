@@ -106,7 +106,7 @@ console.log('Menu OK')
 const before=await call('status')
 const updated=structuredClone(before.config)
 updated.vehicles=[{name:'T',id:'truck',group:'0'},{name:'L',id:'lift',group:'1'}]
-updated.schedule=[{date:'2025-01-31',note:'Intern notering'}]
+updated.schedule=[{date:'2025-01-29',note:'Intern notering'}]
 for(const device of Object.values(updated.layout))device.items['Uppföljning'].push('hours','meter')
 await call('config',{actor:1,version:before.version,config:updated})
 const reading={actor:1,version:before.version+1,id:'truck',day:'2025-01-31',hours:12.5,note:''}
@@ -118,12 +118,14 @@ await call('login',{name:'User',password})
 await call('reading',{...reading,actor:3},403)
 await call('logout')
 const fresh=await call('guestStart')
-assert.deepEqual(fresh.schedule,[{date:'2025-01-31'}])
+assert.deepEqual(fresh.schedule,[{date:'2025-01-29'}])
 assert.equal(fresh.groups[0].hours,true)
 assert.equal(fresh.groups[1].hours,false)
-const report={...guestCard,ticket:fresh.ticket,version:fresh.version,day:'2025-01-31'}
+const report={...guestCard,ticket:fresh.ticket,version:fresh.version,day:'2025-01-29'}
 await call('guestSend',report,400)
 await call('guestSend',{...report,hours:0})
+const later=await call('guestStart')
+await call('guestSend',{...report,ticket:later.ticket,day:'2025-01-30'})
 console.log('Hours OK')
 assert.equal(fresh.groups[0].blocks.length,2)
 assert.equal(fresh.groups[0].blocks[0].questions.length,4)

@@ -362,6 +362,12 @@ header nav{gap:8px}
 }
 @media(max-width:365px){header #logo{width:48px}header>nav{gap:4px;padding-inline:5px}}
 @media(min-width:861px){#quickInstall{display:none}}
+.scheduleRow{display:grid;grid-template-columns:180px minmax(0,1fr) auto auto;gap:10px;align-items:end;border-bottom:1px solid #ccd5e2;padding:12px 0}
+.scheduleRow label{margin:0;min-width:0}
+.scheduleRow input,.scheduleRow textarea,.scheduleRow button{margin:5px 0 0;min-height:46px;width:100%}
+.scheduleRow textarea{resize:vertical;height:46px}
+#scheduleDates{margin-bottom:14px}
+@media(max-width:800px){.scheduleRow{grid-template-columns:1fr auto}.scheduleRow label{grid-column:1/-1}}
 </style><body>
 <div id="startup-intro" hidden>
  <div class="startup-name"><strong>QFSR</strong>RESTPRODUKTER</div>
@@ -429,7 +435,7 @@ header nav{gap:8px}
 </div>
 <fieldset id="driverArea" hidden disabled>
 <button type="button" id="changeObject">← Tillbaka</button><div id="selectedObject"></div>
-<label>Rapportör<select id="sender"></select></label><span id="meterHome"></span><label id="hourLabel">Maskintimmar (valfritt)<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i km eller timmar"></label></fieldset>
+<label>Rapportör<select id="sender"></select></label><span id="meterHome"></span><label hidden id="hourLabel">Maskintimmar<input type="number" step="0.01" min="0" max="99999999" inputmode="decimal" id="hours" placeholder="Aktuell mätarställning i km eller timmar"></label></fieldset>
 <fieldset id="questionsArea" hidden><div class="line"><strong>Kontrollpunkter</strong><b id="count"></b></div><progress id="bar"></progress>
 <p>Följ maskinens manual och arbetsplatsens kontrollrutiner.</p>
 <div id="items"></div><div hidden id="roadMeter"><h2>Mätarställning</h2><p>Rapportera mätarställningen när det är aktuellt.</p><label class="roadToggle"><input id="meterOn" type="checkbox">Rapportera mätarställning</label></div><aside hidden id="warning">Använd inte maskinen vid säkerhetsbrist. Rapportera till ansvarig enligt era rutiner. Appen skickar ingen avisering.</aside>
@@ -1185,13 +1191,14 @@ function cardUnit(){
  return effectiveUnit(group,cfg.vehicles.find(v=>v.group===group.id&&norm(v.name)===norm($('machine').value)))
 }
 function syncHours(){
- $('hours').dataset.unit=cardUnit()
- $('hourLabel').hidden=cardUnit()==='none'
- if($('hourLabel').hidden)$('hours').value=''
- const day=$('day').value
- const required=!$('hourLabel').hidden&&cfg.schedule?.some(x=>x.date.slice(0,7)===day.slice(0,7)&&x.date<=day)
+ const unit=cardUnit(),day=$('day').value
+ $('hours').dataset.unit=unit
+ const required=unit!=='none'&&!!cfg.schedule?.some(x=>unit==='h'?x.date===day:x.date.slice(0,7)===day.slice(0,7)&&x.date<=day)
+ const hidden=unit==='none'||(unit==='h'&&!required)
+ $('hourLabel').hidden=hidden
+ if(hidden)$('hours').value=''
  const road=roadForm()
- $('roadMeter').hidden=!road||cardUnit()==='none'
+ $('roadMeter').hidden=!road||hidden
  if(road){
   $('roadMeter').append($('hourLabel'))
   $('meterOn').checked=!!required||meterOn
@@ -1202,7 +1209,7 @@ function syncHours(){
  $('hours').required=road?!$('hourLabel').hidden:!!required&&!!chosen
  const label=meterName(cardUnit())
  $('hours').placeholder=label
- $('hourLabel').firstChild.nodeValue=label+(required?' – obligatoriskt vid månadsskifte för fordon med mätare':' – valfritt')
+ $('hourLabel').firstChild.nodeValue=label+(required?' – obligatoriskt':' – valfritt')
 }
 $('meterOn').onchange=()=>{meterOn=$('meterOn').checked;syncHours();saveDraft()}
 $('day').oninput=syncHours
@@ -1811,26 +1818,59 @@ function gridTable(parent,rows){
 function scheduleEditor(){
  const box=add('section','')
  add('h2','Sista arbetsdagar & mätarställning',box)
- add('p','Ett datum per månad. Från det valda datumet till månadens slut krävs mätarställning på nya kontrollkort för grupper med mätare. Påminnelser visas här i appen.',box)
+ const help=add('details','',box)
+ add('summary','Visa hjälp',help)
+ add('p','Ange ett datum per månad. Kommentarer är interna. Missade avläsningar kan registreras separat nedan.',help)
+ add('p','Maskintimmar visas och krävs bara på valt datum. Kilometer krävs från valt datum till månadens slut.',box)
  const dates=add('div','',box)
- function insert(r){
-  const grid=add('div','',dates);grid.className='tools'
+ let busy=false
+ function insert(r,original=r.date){
+  const grid=add('div','',dates);grid.className='scheduleRow';grid.dataset.original=original
   const day=field(grid,'Sista arbetsdag',r.date);day.type='date'
-  const note=field(grid,'Kommentar',r.note);note.maxLength=300
-  add('button','Ta bort',grid,()=>grid.remove())
+  const note=field(grid,'Kommentar',r.note,'textarea');note.maxLength=300;note.rows=1;note.placeholder='Valfri kommentar'
+  const save=primary(grid,original?'Spara kommentar':'Spara datum',()=>persist(grid,false))
+  day.oninput=()=>save.textContent=original&&day.value===original?'Spara kommentar':'Spara datum'
+  day.oninput()
+  add('button','Ta bort',grid,()=>{
+   if(!original)return grid.remove()
+   if(confirm('Ta bort rapportdatum '+original+' och dess kommentar?'))return persist(grid,true)
+  })
+  return day
  }
- for(const r of cfg.schedule||[])insert(r)
- add('button','+ Lägg till månadens sista arbetsdag',box,()=>insert({date:'',note:''}))
- primary(box,'Spara datum och kommentarer',()=>{
+ function readRow(el){return {date:el.querySelector('input').value,note:el.querySelector('textarea').value.trim()}}
+ async function persist(row,remove){
+  if(busy)return
   const next=structuredClone(cfg)
-  next.schedule=Array.from(dates.children,el=>{const [date,note]=el.querySelectorAll('input');return {date:date.value,note:note.value.trim()}}).sort((a,b)=>a.date.localeCompare(b.date))
+  next.schedule=(next.schedule||[]).filter(r=>r.date!==row.dataset.original)
+  if(!remove)next.schedule.push(readRow(row))
+  next.schedule.sort((a,b)=>a.date.localeCompare(b.date))
   if(next.schedule.some(r=>!r.date)||new Set(next.schedule.map(r=>r.date.slice(0,7))).size!==next.schedule.length)throw Error('Ange ett giltigt datum per månad.')
-  return commit(next,meter)
- })
+  busy=true;box.inert=true
+  try{
+   await commit(next,()=>{
+    const y=scrollY
+    meter()
+    const updated=$('scheduleDates')
+    for(const el of [...dates.children]){
+     if(el===row)continue
+     const old=el.dataset.original
+     const target=old&&updated.querySelector('[data-original="'+old+'"]')
+     if(target)target.replaceWith(el)
+     else if(!old)updated.append(el)
+    }
+    scrollTo(0,y)
+   })
+  }finally{busy=false;box.inert=false}
+ }
+ dates.id='scheduleDates'
+ for(const r of cfg.schedule||[])insert(r)
+ add('button','+ Lägg till månadens sista arbetsdag',box,()=>insert({date:'',note:''}).focus())
 }
 function meter(){
- const box=panel('Mätarrapportering')
+ page('panel')
  scheduleEditor()
+ const box=add('section','')
+ add('h2','Mätarrapportering',box)
  add('p','Registrera aktuell mätarställning i km eller timmar. En separat avläsning räknas inte som en daglig kontroll.',box)
  const fleet=cfg.vehicles.filter(v=>isActiveVehicle(v)&&vehicleUnit(v.id)!=='none')
  if(!fleet.length){add('p','Lägg till ett fordon i en grupp med mätare för att registrera avläsningar.',box);return}

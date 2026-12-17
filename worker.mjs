@@ -129,7 +129,7 @@ function makeCard(d,config,version,author){
   const hours=d.hours??null
   const meterUnit=effectiveUnit(group,vehicle)
   if(hours!==null&&d.meterUnit!==undefined)check(d.meterUnit===meterUnit,406)
-  if(meterUnit!=='none'&&config.schedule?.some(x=>x.date.slice(0,7)===d.day.slice(0,7)&&x.date<=d.day))check(hours!==null)
+  if(meterUnit!=='none'&&config.schedule?.some(x=>meterUnit==='h'?x.date===d.day:x.date.slice(0,7)===d.day.slice(0,7)&&x.date<=d.day))check(hours!==null)
   check(hours===null||(meterUnit!=='none'&&validHours(hours)&&validDay(d.day)))
   d.title=[d.day,group.name,d.machine,failed?'Fel rapporterat i kortet':'Inga fel markerade'].join(' · ')
   check(JSON.stringify(d.questionOrder)===JSON.stringify(group.questions),412)
