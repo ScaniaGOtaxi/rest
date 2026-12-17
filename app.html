@@ -414,7 +414,6 @@ body :is(input,select,textarea)[aria-invalid="true"]:focus{outline:2px solid var
 <section id="guestPanel" hidden><h1>Daglig kontroll</h1>
 <p>Fyll i och skicka ett kontrollkort utan lösenord. Välj datum, användare och fordon. Fortsätt till kontrollpunkterna.</p>
 <button class="primary" id="guestStart">Gör kontroll utan inloggning</button></section>
-<button hidden id="cancelGuest">Avbryt kontroll</button>
 <form hidden id="login"><section><h1 id="heading">Logga in</h1>
 <label hidden id="setup">Startkod<input id="code" type="password"></label>
 <label>Namn<input id="username" required autocomplete="username" maxlength="60"></label>
@@ -974,7 +973,7 @@ add('button',ticket?'Skicka kontroll':'Spara kontroll',$('view'),async e=>{
    await api('guestSend',{...payload,ticket})
    const fault=hasFault()
    $('card').reset();a=[];ticket=null
-   page('sent');$('cancelGuest').hidden=true
+   page('sent')
    const box=add('section','')
    add('h1','Kontrollen är skickad',box)
    if(fault)add('aside',$('warning').textContent,box)
@@ -1010,7 +1009,7 @@ async function start(){
   let previous=[]
   function showLogin(open){
    if(open){
-    previous=['card','view','cancelGuest','guestPanel'].map($).filter(el=>!el.hidden)
+    previous=['card','view','guestPanel'].map($).filter(el=>!el.hidden)
     previous.forEach(el=>el.hidden=true)
    }else previous.forEach(el=>el.hidden=false)
    $('login').hidden=!open
@@ -1030,8 +1029,6 @@ async function start(){
     types=data.groups.map(g=>g.name);lists=data.groups.map(g=>g.questions)
     users=[{name:'Gäst (ej inloggad)'}];photos=data.vehicles.filter(v=>v.hasPhoto).map(v=>v.id)
     $('login').reset();$('login').hidden=$('guestPanel').hidden=true
-    $('cancelGuest').hidden=false
-    $('cancelGuest').onclick=async()=>{if(await askUser('Avbryta kontrollen och rensa uppgifterna?'))location.reload()}
     $('person').placeholder='För- och efternamn'
     $('card').autocomplete='off'
     $('error').textContent=''
