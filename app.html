@@ -391,6 +391,9 @@ body :is(input,select,textarea)[aria-invalid="true"]:focus{outline:2px solid var
 }
 .app-signature{text-align:right;font-size:12px;font-weight:600;line-height:1.65;color:#142d53;padding:16px clamp(16px,2vw,48px) calc(24px + env(safe-area-inset-bottom))}
 @media(max-width:600px){.app-signature{font-size:11px}}
+#login .rememberLogin{display:flex;align-items:center;gap:10px;min-height:44px;margin:10px 0 0}
+#login #remember{width:20px;height:20px;margin:0;flex:none;accent-color:var(--grey)}
+#rememberHint{display:block;margin-bottom:12px}
 </style><body>
 <div id="startup-intro" hidden>
  <div class="startup-name"><strong>QFSR</strong>RESTPRODUKTER</div>
@@ -427,6 +430,8 @@ body :is(input,select,textarea)[aria-invalid="true"]:focus{outline:2px solid var
 <label hidden id="setup">Startkod<input id="code" type="password"></label>
 <label>Namn<input id="username" required autocomplete="username" maxlength="60"></label>
 <label>Lösenord<input type="password" id="password" required minlength="10" maxlength="256" placeholder="Minst 10 tecken"></label>
+<label class="rememberLogin"><input id="remember" type="checkbox" autocomplete="off" aria-describedby="rememberHint">Håll mig inloggad i 30 dagar</label>
+<small id="rememberHint">Välj bara på en egen enhet. Annars gäller inloggningen i 8 timmar.</small>
 <button class="primary" id="enter">Logga in</button><button type="button" hidden id="backLogin">Tillbaka</button></section></form>
 
 <div id="navArea" hidden><nav id="adminNav" class="admin-tabs admin-menu" aria-label="Administration"></nav></div>
@@ -1050,7 +1055,7 @@ async function start(){
   if(data.setup){$('setup').hidden=false;$('heading').textContent='Skapa första superadmin';$('enter').textContent='Skapa konto'}
   $('login').onsubmit=async e=>{
    e.preventDefault()
-   await api(data.setup?'setup':'login',{code:$('code').value,name:$('username').value,password:$('password').value})
+   await api(data.setup?'setup':'login',{code:$('code').value,name:$('username').value,password:$('password').value,remember:$('remember').checked})
    if(!location.hash)history.replaceState(null,'','#overview')
    location.reload()
   }

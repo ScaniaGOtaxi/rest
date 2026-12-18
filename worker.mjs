@@ -68,7 +68,7 @@ async function hash(password,salt){
  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),hash:'SHA-256',iterations:100000},key,256))
 }
 const check=(ok,status=400)=>{if(!ok)throw new Response(null,{status})}
-const json=(value,cookie)=>Response.json(value,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':'__Host-qfsr='+cookie+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=28800'}:{})}})
+const json=(value,cookie,maxAge=0)=>Response.json(value,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':'__Host-qfsr='+cookie+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+maxAge}:{})}})
 function makeCard(d,config,version,author){
   check(/^\d{4}-\d\d-\d\d$/.test(d.day)&&new Date(d.day).toISOString().slice(0,10)===d.day)
   const group=config.groups.find(g=>g.id===d.group)
@@ -223,8 +223,9 @@ async function handle(r,env){
   }
   if(action!=='create'){
    const raw=random()
-   await sql('INSERT INTO sessions VALUES(?,?,?,?)',await digest(raw),u.id,u.rev,now+28800000).run()
-   return json({ok:true},raw)
+   const seconds=d.remember===true?30*24*3600:8*3600
+   await sql('INSERT INTO sessions VALUES(?,?,?,?)',await digest(raw),u.id,u.rev,now+seconds*1000).run()
+   return json({ok:true},raw,seconds)
   }
  }
  if(action==='logout'){await sql('DELETE FROM sessions WHERE token=?',token).run();return json({},'out')}

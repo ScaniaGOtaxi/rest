@@ -11,10 +11,11 @@ const env={SETUP_HASH:createHash('sha256').update('test').digest('hex'),DB:{batc
  return bind()
 }}}
 const origin='https://rest.qfsv.workers.dev',password='test-password'
-let cookie=''
+let cookie='',header=''
 async function call(action,data={},status=200){
  const r=await app.fetch(new Request(origin+'/api/'+action,{method:'POST',headers:{Origin:origin,Cookie:cookie,'X-QFSR':'1'},body:JSON.stringify(data)}),env)
  assert.equal(r.status,status,action+' '+r.status)
+ header=r.headers.get('Set-Cookie')
  if(r.headers.has('Set-Cookie'))cookie=r.headers.get('Set-Cookie').split(';')[0]
  if(status===200)return r.json()
 }
@@ -242,3 +243,17 @@ const sw=await app.fetch(new Request(origin+'/sw.js'),env)
 assert.match(sw.headers.get('Content-Type'),/javascript/)
 assert.equal(await sw.text(),readFileSync('sw.js','utf8'))
 console.log('PWA OK')
+
+db.exec('DELETE FROM limits') // Isolera inloggningstestet i minnesdatabasen.
+for(const remember of [false,true]){
+ const before=Date.now()
+ await call('login',{name:'Admin',password,remember})
+ const seconds=remember?2592000:28800
+ assert.ok(header.endsWith('Max-Age='+seconds))
+ const token=createHash('sha256').update(cookie.split('=')[1]).digest('hex')
+ const expiry=db.prepare('SELECT expires FROM sessions WHERE token=?').get(token).expires
+ assert.ok(expiry>=before+seconds*1000&&expiry<=Date.now()+seconds*1000)
+}
+await call('password',{actor:2,current:password,next:'other-password'})
+assert.ok(header.endsWith('Max-Age=0'))
+console.log('Session duration and admin password OK')
